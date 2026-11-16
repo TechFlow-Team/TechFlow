@@ -28,7 +28,8 @@
       method: "POST",
       headers: { "X-Requested-With": "XMLHttpRequest", "X-CSRFToken": token },
       credentials: "same-origin",
-    }).then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); });
+    }).then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
+      .catch(function () { toast('Chưa cập nhật được so sánh. Vui lòng thử lại.'); return { ok: false, data: null }; });
   }
 
   const bar = document.getElementById("compare-bar");
@@ -80,6 +81,7 @@
   }
 
   function apply(data) {
+    if (!data) return;
     if (data && data.error) toast(data.error);
     render(data);
   }
@@ -112,7 +114,7 @@
   }
   document.querySelectorAll("[data-compare-remove]").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      postJSON("/compare/" + btn.getAttribute("data-compare-remove") + "/remove").then(function () { window.location.reload(); });
+      postJSON("/compare/" + btn.getAttribute("data-compare-remove") + "/remove").then(function (response) { if (response.ok) window.location.reload(); });
     });
   });
 

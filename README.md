@@ -4,6 +4,8 @@ Hệ thống quản lý kinh doanh thiết bị công nghệ — đồ án Flask
 Các chức năng mở rộng gồm theo dõi đơn, đánh giá sau mua, yêu thích/so sánh,
 bảo hành cá nhân, cảnh báo kho, báo cáo CSV, nhóm quyền Staff, blog, bình luận
 và hộp thư hỗ trợ. Xem [hướng dẫn phát hành và migration](docs/FEATURES_RELEASE.md).
+Giao diện đã được làm mới cho cửa hàng, tài khoản và các control quản trị;
+xem [đối chiếu thiết kế và cách kiểm chứng](docs/INTERFACE_REFRESH.md).
 **Trạng thái: Giai đoạn 1–6, gồm khách hàng 5.1 và bảo hành 5.2, đã được tích hợp
 vào main tại baseline `ba70f97`. Đợt UI/UX trước Giai đoạn 7 đã được nghiệm thu
 trên branch `feature/ui-ux-before-stage-7`.**

@@ -1,13 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Linh kiện">
-  <rect width="400" height="300" fill="#f4f7ff"/>
-  <rect x="8" y="8" width="384" height="284" rx="16" fill="none" stroke="#d8e2f6" stroke-width="2"/>
-  <g stroke="#1b3a8f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
-    <rect x="140" y="92" width="120" height="120" rx="12" fill="#eaf0fd"/>
-    <rect x="170" y="122" width="60" height="60" rx="6" fill="#111b34" stroke="#111b34"/>
-    <g stroke="#1b3a8f" stroke-width="6">
-      <line x1="140" y1="118" x2="118" y2="118"/><line x1="140" y1="152" x2="118" y2="152"/><line x1="140" y1="186" x2="118" y2="186"/>
-      <line x1="260" y1="118" x2="282" y2="118"/><line x1="260" y1="152" x2="282" y2="152"/><line x1="260" y1="186" x2="282" y2="186"/>
-    </g>
-  </g>
-  <text x="200" y="268" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#111b34">Linh kiện</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360" fill="none"><defs><linearGradient id="metal" x1="50" y1="30" x2="290" y2="270" gradientUnits="userSpaceOnUse"><stop stop-color="#E8EEF4"/><stop offset="1" stop-color="#A9B9C8"/></linearGradient><linearGradient id="screen" x1="50" y1="50" x2="300" y2="200" gradientUnits="userSpaceOnUse"><stop stop-color="#25444E"/><stop offset="1" stop-color="#476F7B"/></linearGradient><filter id="shadow" x="-30%" y="-30%" width="170%" height="180%"><feDropShadow dx="0" dy="13" stdDeviation="10" flood-color="#223B50" flood-opacity=".13"/></filter></defs><rect width="480" height="360" fill="#F0F3F6"/><circle cx="342" cy="111" r="90" fill="#E3EAE6"/><ellipse cx="240" cy="302" rx="160" ry="15" fill="#2D4657" fill-opacity=".06"/><g filter="url(#shadow)"><g transform="translate(86 87) rotate(-9 150 80)"><rect x="5" y="40" width="310" height="117" rx="11" fill="#264E4A"/><path d="M15 55H302M15 140H302" stroke="#41796F" stroke-width="2"/><rect x="34" y="61" width="74" height="74" rx="5" fill="#203642"/><rect x="43" y="69" width="56" height="56" rx="4" fill="#354B59"/><rect x="126" y="61" width="73" height="73" rx="6" fill="#243A46"/><rect x="215" y="67" width="72" height="59" rx="4" fill="#B7C8C5"/><path d="M225 82H278M225 91H266M225 105H278" stroke="#6D8B89" stroke-width="3"/><path d="M44 146V164M57 146V164M70 146V164M83 146V164M96 146V164M109 146V164M122 146V164M135 146V164M148 146V164M161 146V164M174 146V164M187 146V164M200 146V164M213 146V164M226 146V164M239 146V164M252 146V164M265 146V164M278 146V164" stroke="#CEB583" stroke-width="7"/></g></g><text x="240" y="341" fill="#8C9BAA" font-family="Segoe UI,Arial,sans-serif" font-size="10" text-anchor="middle" letter-spacing="1">ẢNH MINH HỌA</text></svg>

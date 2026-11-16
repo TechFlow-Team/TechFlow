@@ -1,11 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Thiết bị mạng">
-  <rect width="400" height="300" fill="#f4f7ff"/>
-  <rect x="8" y="8" width="384" height="284" rx="16" fill="none" stroke="#d8e2f6" stroke-width="2"/>
-  <g stroke="#1b3a8f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
-    <rect x="120" y="150" width="160" height="56" rx="10" fill="#eaf0fd"/>
-    <circle cx="150" cy="178" r="6" fill="#111b34" stroke="#111b34"/>
-    <line x1="160" y1="150" x2="160" y2="104"/><line x1="200" y1="150" x2="200" y2="92"/><line x1="240" y1="150" x2="240" y2="104"/>
-    <path d="M150 104a60 60 0 0 1 100 0" stroke="#111b34"/>
-  </g>
-  <text x="200" y="256" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#111b34">Thiết bị mạng</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360" fill="none"><defs><linearGradient id="metal" x1="50" y1="30" x2="290" y2="270" gradientUnits="userSpaceOnUse"><stop stop-color="#E8EEF4"/><stop offset="1" stop-color="#A9B9C8"/></linearGradient><linearGradient id="screen" x1="50" y1="50" x2="300" y2="200" gradientUnits="userSpaceOnUse"><stop stop-color="#25444E"/><stop offset="1" stop-color="#476F7B"/></linearGradient><filter id="shadow" x="-30%" y="-30%" width="170%" height="180%"><feDropShadow dx="0" dy="13" stdDeviation="10" flood-color="#223B50" flood-opacity=".13"/></filter></defs><rect width="480" height="360" fill="#F0F3F6"/><circle cx="342" cy="111" r="90" fill="#E3EAE6"/><ellipse cx="240" cy="302" rx="160" ry="15" fill="#2D4657" fill-opacity=".06"/><g filter="url(#shadow)"><g transform="translate(106 68)"><path d="M35 142V28M232 142V28" stroke="#566D84" stroke-width="10" stroke-linecap="round"/><path d="M77 136L54 18M190 136L212 18" stroke="#8D9EB1" stroke-width="8" stroke-linecap="round"/><rect x="0" y="132" width="268" height="95" rx="22" fill="url(#metal)"/><rect x="11" y="144" width="246" height="67" rx="15" fill="#F0F3F6"/><path d="M32 168H181M32 178H181M32 188H181" stroke="#CCD6DF" stroke-width="3"/><circle cx="220" cy="176" r="5" fill="#6CBA97"/><path d="M105 71C120 57 145 57 161 71M117 85C125 77 140 77 149 85" stroke="#718CA5" stroke-width="5" stroke-linecap="round"/><circle cx="133" cy="97" r="4" fill="#718CA5"/></g></g><text x="240" y="341" fill="#8C9BAA" font-family="Segoe UI,Arial,sans-serif" font-size="10" text-anchor="middle" letter-spacing="1">ẢNH MINH HỌA</text></svg>

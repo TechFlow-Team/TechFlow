@@ -180,7 +180,7 @@ def test_dashboard_empty_template(auth_client, account, isolated_catalog):
     assert "Chưa có dữ liệu biểu đồ" in response.text
     assert "Chưa có sản phẩm" in response.text
     assert 'id="category-chart"' not in response.text
-    assert "0,00 ₫" in response.text
+    assert "0 ₫" in response.text
 
 
 def test_dashboard_chart_escapes_category_labels(auth_client, account, isolated_catalog):

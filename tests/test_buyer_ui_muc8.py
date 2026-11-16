@@ -54,7 +54,8 @@ def test_compare_blocks_cross_category(auth_client, people):
     first = db.session.get(Product, people['catalog']['product_id'])
     # Sản phẩm thứ 2 ở MỘT danh mục khác (tạo category mới để chắc chắn khác).
     from app.models import Category
-    other_category = Category(code='M8-' + secrets.token_hex(4), name='Danh mục khác M8')
+    suffix = secrets.token_hex(4)
+    other_category = Category(code='M8-' + suffix, name='Danh mục khác M8 ' + suffix)
     db.session.add(other_category)
     db.session.flush()
     other = Product(sku='M8-' + secrets.token_hex(6), name='Sản phẩm khác danh mục',

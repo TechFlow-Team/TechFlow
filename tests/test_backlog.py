@@ -230,6 +230,7 @@ def test_reviews_require_completed_purchase_and_reapproval(auth_client, people):
     assert post(auth_client, path, rating='6', body='Tốt').status_code == 422
     assert post(auth_client, path, rating='5', body='Sản phẩm rất tốt').status_code == 303
     review = db.session.scalar(select(ProductReview).where(ProductReview.product_id == product_id))
+    as_user(auth_client, people['other'])
     assert 'Sản phẩm rất tốt' not in auth_client.get(f'/shop/product/{product_id}').text
     as_user(auth_client, people['admin'])
     assert post(auth_client, '/business/moderation', kind='review', id=str(review.id), status='visible').status_code == 303
@@ -241,6 +242,7 @@ def test_reviews_require_completed_purchase_and_reapproval(auth_client, people):
     db.session.expire_all()
     assert db.session.scalar(select(func.count()).select_from(ProductReview).where(ProductReview.product_id == product_id)) == 1
     assert db.session.get(ProductReview, review.id).status == 'pending'
+    as_user(auth_client, people['other'])
     assert 'Đã sửa đánh giá' not in auth_client.get(f'/shop/product/{product_id}').text
 
 

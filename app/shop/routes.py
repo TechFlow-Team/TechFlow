@@ -38,8 +38,8 @@ def _cart_rows(cart):
     return rows, sum((row[2] for row in rows), start=0)
 
 
-# Mã giảm giá demo (giảm theo %). Chỉ áp dụng hiển thị ở giỏ; đơn hàng do backend tính lại.
-DISCOUNTS = {"TECHFLOW10": 10, "SINHVIEN5": 5}
+# Discounts remain unavailable until they can be stored and applied to real orders.
+DISCOUNTS = {}
 
 
 def _vnd(value):
@@ -277,7 +277,7 @@ def set_cart_item(product_id):
 def cart_discount():
     code = (request.form.get("code") or "").strip().upper()
     if code and code not in DISCOUNTS:
-        return jsonify(dict(_cart_summary(_cart()), error="Mã giảm giá không hợp lệ.")), 422
+        return jsonify(dict(_cart_summary(_cart()), error="Cửa hàng chưa hỗ trợ mã giảm giá. Tổng đơn được tính theo giá sản phẩm.")), 422
     if code:
         session["discount"] = code
     else:
