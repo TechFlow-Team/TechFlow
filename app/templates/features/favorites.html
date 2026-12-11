@@ -1,43 +1,5 @@
 {% extends 'shop/base.html' %}
+{% from 'shop/_product_card.html' import product_card with context %}
 {% block title %}Sản phẩm yêu thích · TechFlow{% endblock %}
 {% block body_class %}favorites-page{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/shop-detail.css') }}">{% endblock %}
-{% block content %}
-<div class="account-layout">
-  {% include 'shop/_account_sidebar.html' %}
-  <div class="account-content">
-    <section class="panel">
-      <h1>Sản phẩm yêu thích</h1>
-      {% if results.items %}
-      <div class="store-grid">
-        {% for entry in results.items %}{% set p = entry.product %}
-        <article class="store-card">
-          <a class="store-card-media" href="{{ url_for('shop.product_detail', product_id=p.id) }}" aria-label="Xem {{ p.name }}"><img src="{{ product_image_src(p) }}" alt="{{ p.name }}" loading="lazy" decoding="async"></a>
-          <button type="button" class="favorite-heart is-active" data-favorite-id="{{ p.id }}" aria-pressed="true" aria-label="Bỏ yêu thích {{ p.name }}"><i class="bi bi-heart-fill" aria-hidden="true"></i></button>
-          <div class="store-card-body">
-            <p class="store-eyebrow mb-2">{{ p.category.name }}</p>
-            <h2><a href="{{ url_for('shop.product_detail', product_id=p.id) }}">{{ p.name }}</a></h2>
-            <p class="store-muted">{{ p.sku }}</p>
-            <p class="store-price">{{ p.selling_price|vnd }}</p>
-            <p class="store-stock">{{ 'Ngừng bán' if not p.is_active else ('Còn ' ~ p.stock_quantity ~ ' sản phẩm' if p.stock_quantity else 'Hết hàng') }}</p>
-            <div class="store-card-actions">
-              <a class="btn btn-outline-primary" href="{{ url_for('shop.product_detail', product_id=p.id) }}">Chi tiết</a>
-              {% if p.is_active %}<form method="post" action="{{ url_for('shop.add_to_cart', product_id=p.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="quantity" value="1"><button class="btn btn-primary" {% if not p.stock_quantity %}disabled{% endif %}>Thêm giỏ</button></form>{% endif %}
-            </div>
-          </div>
-        </article>
-        {% endfor %}
-      </div>
-      <nav class="store-pagination" aria-label="Phân trang">{% for n in results.iter_pages() %}{% if n %}<a href="{{ url_for('engagement.favorites', page=n) }}">{{ n }}</a>{% endif %}{% endfor %}</nav>
-      {% else %}
-      <div class="store-empty favorites-empty">
-        <i class="bi bi-heart fs-1" aria-hidden="true"></i>
-        <h2>Chưa có sản phẩm yêu thích</h2>
-        <p>Nhấn vào biểu tượng trái tim trên sản phẩm để lưu lại cho lần sau.</p>
-        <a class="btn btn-primary" href="{{ url_for('shop.index') }}">Khám phá sản phẩm</a>
-      </div>
-      {% endif %}
-    </section>
-  </div>
-</div>
-{% endblock %}
+{% block content %}<div class="account-layout">{% include 'shop/_account_sidebar.html' %}<div class="account-content"><div class="section-heading"><div><span class="store-eyebrow">LƯU LẠI CẢM HỨNG</span><h1 class="mt-2 mb-1">Sản phẩm yêu thích</h1><p class="store-muted">Những thiết bị bạn muốn dành thêm thời gian khám phá.</p></div><span class="result-count">{{ results.total }} sản phẩm</span></div>{% if results.items %}<div class="store-grid">{% for entry in results.items %}{{ product_card(entry.product, favorite_page=true) }}{% endfor %}</div><nav class="store-pagination" aria-label="Phân trang">{% for n in results.iter_pages() %}{% if n %}<a href="{{ url_for('engagement.favorites', page=n) }}" {% if n == results.page %}aria-current="page" class="current"{% endif %}>{{ n }}</a>{% endif %}{% endfor %}</nav>{% else %}<section class="panel"><div class="store-empty favorites-empty"><span class="empty-icon"><i class="bi bi-heart" aria-hidden="true"></i></span><h2>Chưa có sản phẩm yêu thích</h2><p>Nhấn trái tim trên sản phẩm để lưu những lựa chọn bạn quan tâm vào đây.</p><a class="btn btn-primary" href="{{ url_for('shop.index') }}">Khám phá sản phẩm<i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div></section>{% endif %}</div></div>{% endblock %}

@@ -1,0 +1,33 @@
+{% extends 'layouts/staff.html' %}
+{% block workspace_content %}
+<section class="ws-panel">
+  <h1>{{ 'Thông số và bộ ảnh' if product else 'Thông số danh mục' }}</h1>
+  <p>{{ product.name if product else category.name }}</p>
+  {% if error %}<div class="alert alert-warning" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if product %}
+    <input type="hidden" name="gallery_revision" value="{{ (product.gallery or [])|join('|') }}">
+    {% for key, label in fields.items() %}
+    <label for="spec-{{ key }}">{{ label }}</label>
+    <input class="form-control mb-3" id="spec-{{ key }}" name="spec_{{ key }}" value="{{ values.get(key, '') }}" maxlength="100">
+    {% else %}<p>Danh mục chưa khai báo thông số. <a href="{{ url_for('product_details.attributes', identifier=product.category_id) }}">Chỉnh thông số danh mục</a></p>{% endfor %}
+    <fieldset class="mb-3"><legend class="h5">Ảnh bổ sung</legend>
+      {% for url in product.gallery or [] %}
+      <label class="d-inline-block mb-2">
+        <img class="img-thumbnail" src="{{ url|product_image }}" alt="Ảnh góc {{ loop.index }}" width="100" height="75">
+        <input type="checkbox" name="remove" value="{{ loop.index0 }}"> Xóa
+      </label>
+      {% endfor %}
+      <label class="d-block" for="photos">Tối đa 5 ảnh JPEG, PNG hoặc WebP. Mỗi tệp tối đa 6 MiB và tổng request tối đa 8 MiB.</label>
+      <input class="form-control" type="file" id="photos" name="photos" multiple accept="image/jpeg,image/png,image/webp">
+    </fieldset>
+    {% else %}
+    <label for="attributes">Tối đa 12 thông số. Nhập một dòng cho mỗi mục, ví dụ ram=RAM hoặc cpu=Bộ xử lý.</label>
+    <textarea class="form-control mb-3" rows="8" name="attributes" id="attributes" maxlength="1200">{{ raw }}</textarea>
+    {% endif %}
+    <button class="btn btn-primary">Lưu</button>
+    <a class="btn btn-light" href="{{ url_for('products.detail', record_id=product.id) if product else url_for('categories.detail', record_id=category.id) }}">Quay lại</a>
+  </form>
+</section>
+{% endblock %}

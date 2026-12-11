@@ -12,10 +12,12 @@ from app.models.stock_movement import StockMovement
 from app.models.audit_log import AuditLog
 from app.models.customer import Customer
 from app.models.warranty import WarrantyCoverage, WarrantyDevice, WarrantyTicket, WarrantyEvent
+from app.models.fulfillment import EmailNotice, ReturnRequest, StockCount, SupportRead
 
 __all__ = [
     "User", "Business", "Category", "Product", "PurchaseReceipt",
     "PurchaseReceiptItem", "SalesOrder", "SalesOrderItem", "StockMovement", "AuditLog", "Customer",
     "WarrantyCoverage", "WarrantyDevice", "WarrantyTicket", "WarrantyEvent",
     "OrderEvent", "BlogPost", "BlogComment", "ProductReview", "Favorite", "SupportConversation", "SupportMessage",
+    "EmailNotice", "ReturnRequest", "StockCount", "SupportRead",
 ]

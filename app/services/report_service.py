@@ -6,7 +6,8 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select
 
 from app.extensions import db
-from app.models import Product, SalesOrder, SalesOrderItem
+from app.models import Product, ReturnRequest, SalesOrder, SalesOrderItem
+from app.models.base import utc_now
 
 
 def report_data(args):
@@ -30,8 +31,21 @@ def report_data(args):
         .order_by(func.sum(SalesOrderItem.quantity).desc(), Product.id).limit(50)).all()
     cancelled = db.session.execute(select(func.count(), func.coalesce(func.sum(SalesOrder.total_amount), 0))
         .where(SalesOrder.status == 'cancelled', SalesOrder.order_date >= lower, SalesOrder.order_date < upper)).one()
-    stock = db.session.scalars(select(Product).order_by(Product.sku).limit(5001)).all()
-    if len(stock) > 5000:
-        raise ValueError('Báo cáo hỗ trợ tối đa 5000 sản phẩm. Thu hẹp catalog trước khi xuất.')
-    return dict(start=start, end=end, group=group, revenue=revenue, best=best, cancelled=cancelled, stock=stock,
+    kept = ~select(ReturnRequest.id).where(ReturnRequest.order_id == SalesOrder.id,
+                                           ReturnRequest.status == 'received').exists()
+    cost = SalesOrderItem.unit_cost_snapshot * SalesOrderItem.quantity
+    covered, with_cost, gross = db.session.execute(select(
+        func.count(SalesOrderItem.id), func.count(SalesOrderItem.unit_cost_snapshot),
+        func.sum(SalesOrderItem.line_total - cost),
+    ).join(SalesOrder).where(*completed, kept)).one()
+    cutoff = utc_now() - timedelta(hours=24)
+    waiting = db.session.scalars(select(SalesOrder).where(SalesOrder.status == 'draft',
+        SalesOrder.fulfillment_status == 'waiting', SalesOrder.order_date < cutoff,
+        SalesOrder.creator.has(role='client'))
+        .order_by(SalesOrder.order_date, SalesOrder.id).limit(20)).all()
+    low = db.session.scalars(select(Product).where(Product.is_active.is_(True),
+        Product.available_quantity <= Product.reorder_level)
+        .order_by(Product.available_quantity, Product.id).limit(20)).all()
+    return dict(start=start, end=end, group=group, revenue=revenue, best=best, cancelled=cancelled,
+                covered=covered, with_cost=with_cost, gross=gross, waiting=waiting, low=low,
                 total=sum((row[2] for row in revenue), Decimal('0')))

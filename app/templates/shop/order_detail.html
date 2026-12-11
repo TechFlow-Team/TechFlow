@@ -9,6 +9,25 @@
 <div class="table-responsive"><table class="table store-table"><thead><tr><th>Sản phẩm</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th></tr></thead><tbody>{% for item in order.items %}<tr><td>{{ item.product.name }}</td><td>{{ item.unit_price|vnd }}</td><td>{{ item.quantity }}</td><td>{{ item.line_total|vnd }}</td></tr>{% endfor %}</tbody></table></div>
 <p class="fs-5 fw-bold">Tổng cộng: {{ order.total_amount|vnd }}</p><p>Địa chỉ nhận hàng: {{ order.customer_address or 'Chưa cung cấp' }}</p>
 {% include 'shop/order_history.html' %}
+{% if order.carrier %}
+<h2 class="h5 mt-3">Vận đơn</h2>
+<p class="text-break">{{ order.carrier }} · {{ order.tracking_number }}{% if order.estimated_delivery %} · Dự kiến {{ order.estimated_delivery.strftime('%d/%m/%Y') }}{% endif %}</p>
+{% endif %}
+{% if order.status == 'completed' %}
+<h2 class="h5 mt-3">Trả hàng</h2>
+{% set return_labels = {'pending': 'Chờ xử lý', 'received': 'Đã nhận hàng trả', 'rejected': 'Đã từ chối'} %}
+{% for entry in returns %}
+<p class="text-break"><strong>{{ return_labels[entry.status] }}</strong> · {{ entry.created_at|vietnam_time }}<br>{{ entry.reason }}{% if entry.resolution %}<br>{{ entry.resolution }}{% endif %}</p>
+{% endfor %}
+{% if not returns or returns[0].status == 'rejected' %}
+<form method="post" action="{{ url_for('fulfillment.request_return', order_id=order.id) }}">
+  {{ form.hidden_tag() }}
+  <label for="return-reason">Lý do trả toàn bộ đơn</label>
+  <textarea class="form-control mb-2" id="return-reason" name="reason" rows="3" maxlength="500" required></textarea>
+  <button class="btn btn-outline-primary">Gửi yêu cầu trả hàng</button>
+</form>
+{% endif %}
+{% endif %}
 {% if order.status == 'draft' and order.fulfillment_status == 'waiting' %}<form method="post" action="{{ url_for('shop.cancel_order', order_id=order.id) }}">{{ form.hidden_tag() }}<button class="btn btn-outline-danger" type="submit">Hủy đơn hàng</button></form>{% endif %}
 </section>
   </div>

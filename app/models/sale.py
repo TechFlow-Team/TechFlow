@@ -10,6 +10,8 @@ class SalesOrder(Record, Timestamps, db.Model):
         db.CheckConstraint("status IN ('draft', 'completed', 'cancelled')", name="valid_status"),
         db.CheckConstraint("total_amount >= 0", name="total_nonnegative"),
         db.Index('ix_sales_orders_customer_status_date', 'customer_id', 'status', 'order_date'),
+        db.Index('ix_sales_orders_status_completed_at', 'status', 'completed_at'),
+        db.Index('ix_sales_orders_creator_order_date', 'created_by', 'order_date'),
         TABLE_OPTIONS,
     )
     order_code = db.Column(db.String(40), nullable=False, unique=True)
@@ -26,6 +28,10 @@ class SalesOrder(Record, Timestamps, db.Model):
     total_amount = db.Column(db.Numeric(14, 2), nullable=False, default=0, server_default="0")
     notes = db.Column(db.Text)
     fulfillment_status = db.Column(db.String(20), nullable=False, default='waiting', server_default='waiting')
+    stock_reserved = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    carrier = db.Column(db.String(80))
+    tracking_number = db.Column(db.String(100))
+    estimated_delivery = db.Column(db.Date)
     events = db.relationship('OrderEvent', order_by='OrderEvent.id', passive_deletes='all')
     creator = db.relationship("User", back_populates="sales_orders")
     items = db.relationship("SalesOrderItem", back_populates="order", passive_deletes="all")
@@ -43,6 +49,7 @@ class SalesOrderItem(Record, db.Model):
     product_id = foreign_id("products.id")
     quantity = db.Column(INTEGER(unsigned=True), nullable=False)
     unit_price = db.Column(db.Numeric(14, 2), nullable=False)
+    unit_cost_snapshot = db.Column(db.Numeric(14, 2))
     line_total = db.Column(db.Numeric(14, 2), nullable=False)
     order = db.relationship("SalesOrder", back_populates="items")
     product = db.relationship("Product", back_populates="sale_items")

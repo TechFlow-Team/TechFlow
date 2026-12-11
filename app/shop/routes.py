@@ -1,18 +1,21 @@
+import json
 import re
 
 from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_user
+from itsdangerous import BadData, URLSafeTimedSerializer
 from sqlalchemy import or_, select, func
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import selectinload
 
 from app.auth.permissions import client_required
 from app.extensions import db
-from app.models import Category, Customer, Favorite, Product, SalesOrder, SalesOrderItem, SupportConversation, User, ProductReview
+from app.models import Category, Customer, Favorite, Product, ReturnRequest, SalesOrder, SalesOrderItem, SupportConversation, SupportRead, User, ProductReview
 from app.services.client_order_service import cancel_client_order, place_client_order
 from app.services.customer_service import normalize_registered_profile
 from app.services.inventory_service import InventoryError
-from app.shop.forms import CheckoutForm, ProfileForm, RegisterForm
+from app.services.transaction_service import new_code
+from app.shop.forms import CheckoutConfirmationForm, CheckoutForm, ProfileForm, RegisterForm
 
 blueprint = Blueprint("shop", __name__)
 MAX_PRODUCT_ID = 18446744073709551615
@@ -38,8 +41,8 @@ def _cart_rows(cart):
     return rows, sum((row[2] for row in rows), start=0)
 
 
-# Mã giảm giá demo (giảm theo %). Chỉ áp dụng hiển thị ở giỏ; đơn hàng do backend tính lại.
-DISCOUNTS = {"TECHFLOW10": 10, "SINHVIEN5": 5}
+# Discounts remain unavailable until they can be stored and applied to real orders.
+DISCOUNTS = {}
 
 
 def _vnd(value):
@@ -70,14 +73,11 @@ def storefront_context():
     support_unread = 0
     if current_user.is_authenticated and getattr(current_user, "role", None) == "client":
         favorite_count = db.session.scalar(select(func.count()).select_from(Favorite).where(Favorite.user_id == current_user.id)) or 0
-        # Chưa đọc = ticket chưa từng mở, hoặc có cập nhật mới hơn mốc "đã xem" lưu trong session.
-        seen = session.get("support_seen", {})
-        if not isinstance(seen, dict):
-            seen = {}
-        rows = db.session.execute(select(SupportConversation.id, SupportConversation.updated_at)
-                                  .where(SupportConversation.user_id == current_user.id)).all()
-        support_unread = sum(1 for cid, updated_at in rows
-                             if str(cid) not in seen or (updated_at and updated_at.isoformat() > seen[str(cid)]))
+        support_unread = db.session.scalar(select(func.count()).select_from(SupportConversation)
+            .outerjoin(SupportRead, (SupportRead.conversation_id == SupportConversation.id) &
+                       (SupportRead.user_id == current_user.id))
+            .where(SupportConversation.user_id == current_user.id,
+                   or_(SupportRead.seen_at.is_(None), SupportRead.seen_at < SupportConversation.updated_at))) or 0
     return {"cart_count": sum(_cart().values()), "compare_count": compare_count,
             "favorite_count": favorite_count, "support_unread": support_unread}
 
@@ -101,6 +101,7 @@ def index():
     if price_min and price_max and int(price_min) > int(price_max):
         abort(400)
     query = select(Product).where(Product.is_active.is_(True))
+    fields = {}
     if q:
         query = query.where(or_(Product.name.contains(q, autoescape=True), Product.sku.contains(q, autoescape=True),
                                 Product.brand.contains(q, autoescape=True), Product.model.contains(q, autoescape=True)))
@@ -108,6 +109,21 @@ def index():
         if not category.isascii() or not category.isdigit() or len(category) > 19 or int(category) < 1:
             abort(400)
         query = query.where(Product.category_id == int(category))
+        selected_category = db.session.get(Category, int(category))
+        if selected_category and selected_category.is_active:
+            fields = selected_category.specification_fields or {}
+    spec_values = {}
+    for key, value in request.args.items():
+        if not key.startswith('spec_') or not value.strip():
+            continue
+        attribute = key[5:]
+        if attribute not in fields:
+            continue
+        if len(value.strip()) > 100:
+            abort(400)
+        spec_values[attribute] = value.strip()
+    if spec_values:
+        query = query.where(func.json_contains(Product.specifications, json.dumps(spec_values)) == 1)
     if brand:
         query = query.where(Product.brand == brand)
     if price_min:
@@ -125,6 +141,7 @@ def index():
     brands = db.session.scalars(select(Product.brand).where(Product.is_active.is_(True),
         Product.brand.is_not(None), Product.brand != "").distinct().order_by(Product.brand)).all()
     return render_template("shop/index.html", results=results, categories=categories, brands=brands,
+                           spec_fields=fields, spec_values=spec_values,
                            cart_count=sum(_cart().values()), page_url=lambda n: url_for("shop.index", **{**request.args.to_dict(), "page": n}))
 
 
@@ -173,7 +190,7 @@ def add_to_cart(product_id):
     new_quantity = cart.get(str(product_id), 0) + quantity
     if new_quantity > 20 or len(cart) >= 20 and str(product_id) not in cart:
         flash("Giỏ hàng tối đa 20 sản phẩm cho mỗi mã và 20 mã hàng.", "warning")
-    elif new_quantity > product.stock_quantity:
+    elif new_quantity > product.available_quantity:
         flash("Số lượng vượt tồn kho hiện tại.", "warning")
     else:
         cart[str(product_id)] = new_quantity
@@ -214,7 +231,7 @@ def update_cart():
         if not product:
             flash("Một sản phẩm trong giỏ đã ngừng bán. Vui lòng bỏ khỏi giỏ.", "warning")
             return redirect(url_for("shop.cart"))
-        if quantity > product.stock_quantity:
+        if quantity > product.available_quantity:
             flash(f"Số lượng {product.name} vượt tồn kho hiện tại.", "warning")
             return redirect(url_for("shop.cart"))
         updated[product_id] = quantity
@@ -259,8 +276,8 @@ def set_cart_item(product_id):
         if quantity > 20:
             quantity = 20
             warning = "Mỗi mã hàng tối đa 20 sản phẩm."
-        if quantity > product.stock_quantity:
-            quantity = product.stock_quantity
+        if quantity > product.available_quantity:
+            quantity = product.available_quantity
             warning = "Số lượng vượt tồn kho, đã điều chỉnh về mức còn lại." if quantity > 0 else "Sản phẩm đã hết hàng."
         if quantity <= 0:
             cart.pop(str(product_id), None)
@@ -277,7 +294,7 @@ def set_cart_item(product_id):
 def cart_discount():
     code = (request.form.get("code") or "").strip().upper()
     if code and code not in DISCOUNTS:
-        return jsonify(dict(_cart_summary(_cart()), error="Mã giảm giá không hợp lệ.")), 422
+        return jsonify(dict(_cart_summary(_cart()), error="Cửa hàng chưa hỗ trợ mã giảm giá. Tổng đơn được tính theo giá sản phẩm.")), 422
     if code:
         session["discount"] = code
     else:
@@ -310,6 +327,7 @@ def register():
             if cart:
                 session["cart"] = cart
             login_user(user, remember=False, fresh=True)
+            session["auth_version"] = user.session_version
             session.permanent = True
             flash("Tạo tài khoản thành công. Bạn có thể đặt hàng ngay.", "success")
             return redirect(url_for("shop.cart" if cart else "shop.index"), code=303)
@@ -329,9 +347,15 @@ def register():
 @blueprint.get("/account/orders")
 @client_required
 def orders():
-    results = db.session.scalars(select(SalesOrder).where(SalesOrder.created_by == current_user.id)
-                                 .order_by(SalesOrder.order_date.desc(), SalesOrder.id.desc())).all()
-    return render_template("shop/orders.html", orders=results)
+    state = request.args.get("status", "")
+    if state and state not in {"waiting", "confirmed", "shipping", "completed", "cancelled", "rejected"}:
+        abort(400)
+    query = select(SalesOrder).where(SalesOrder.created_by == current_user.id)
+    if state:
+        query = query.where(SalesOrder.fulfillment_status == state)
+    results = db.paginate(query.order_by(SalesOrder.order_date.desc(), SalesOrder.id.desc()),
+                          per_page=20, max_per_page=20, error_out=False)
+    return render_template("shop/orders.html", orders=results.items, results=results, state=state)
 
 
 @blueprint.get("/account/orders/<int:order_id>")
@@ -341,7 +365,9 @@ def order_detail(order_id):
         SalesOrder.created_by == current_user.id).options(selectinload(SalesOrder.items).selectinload(SalesOrderItem.product)))
     if not order:
         abort(404)
-    return render_template("shop/order_detail.html", order=order, form=CheckoutForm())
+    returns = db.session.scalars(select(ReturnRequest).where(ReturnRequest.order_id == order_id)
+                                 .order_by(ReturnRequest.id.desc()).limit(20)).all()
+    return render_template("shop/order_detail.html", order=order, form=CheckoutForm(), returns=returns)
 
 
 @blueprint.post("/account/orders/<int:order_id>/cancel")
@@ -375,14 +401,22 @@ def profile():
     message = None
     if form.validate_on_submit():
         try:
+            user = db.session.get(User, current_user.id, populate_existing=True, with_for_update=True)
+            if not user.is_active or user.session_version != session.get("auth_version", 0):
+                abort(403)
             values = normalize_registered_profile(dict(name=form.full_name.data, email=form.email.data.strip().lower(),
                 phone=form.phone.data, address=form.address.data))
+            if values["email"] != user.email:
+                password = request.form.get("current_password", "")
+                if len(password) > 128 or not user.check_password(password):
+                    raise ValueError("Nhập mật khẩu hiện tại để đổi email tài khoản.")
+                user.password_reset_digest, user.password_reset_at = None, None
             duplicate_email = db.session.scalar(select(User.id).where(User.email == values["email"], User.id != current_user.id))
             duplicate_phone = db.session.scalar(select(Customer.id).where(Customer.phone == values["phone"], Customer.id != customer.id))
             if duplicate_email or duplicate_phone:
                 raise ValueError("Email hoặc số điện thoại đã được sử dụng.")
-            current_user.full_name = values["name"]
-            current_user.email = values["email"]
+            user.full_name = values["name"]
+            user.email = values["email"]
             customer.name, customer.email = values["name"], values["email"]
             customer.phone, customer.address = values["phone"], values["address"]
             db.session.commit()
@@ -405,20 +439,45 @@ def profile():
 @client_required
 def checkout():
     cart = _cart()
-    rows, total = _cart_rows(cart)
-    if not rows or len(rows) != len(cart):
-        flash("Giỏ hàng trống hoặc có sản phẩm đã ngừng bán. Vui lòng kiểm tra lại.", "warning")
-        return redirect(url_for("shop.cart"))
-    form = CheckoutForm()
+    form = CheckoutConfirmationForm()
+    signer = URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="client-checkout")
     message = None
-    if form.validate_on_submit():
+
+    def payload(ticket):
         try:
-            identifier = place_client_order(current_user.id, cart)
+            value = signer.loads(ticket or "", max_age=3600)
+        except BadData:
+            raise InventoryError("Phiên xác nhận đơn không hợp lệ hoặc đã hết hạn. Vui lòng tải lại trang.", 422) from None
+        if not isinstance(value, dict) or value.get("actor") != current_user.id or value.get("cart") != cart:
+            raise InventoryError("Giỏ hàng hoặc tài khoản đã thay đổi. Vui lòng tải lại trang xác nhận.", 422)
+        if not re.fullmatch(r"SO-[0-9]{8}-[0-9A-F]{16}", str(value.get("code", ""))):
+            raise InventoryError("Mã xác nhận đơn không hợp lệ. Vui lòng tải lại trang.", 422)
+        return value
+
+    valid = form.validate_on_submit()
+    if request.method == "POST" and not valid:
+        message = "Thiếu mã xác nhận đơn. Vui lòng tải lại trang trước khi đặt hàng."
+    elif valid:
+        try:
+            intent = payload(form.ticket.data)
+            place_client_order(current_user.id, cart, code=intent["code"])
             session.pop("cart", None)
+            session.pop("checkout_ticket", None)
             flash("Đã nhận đơn. Nhân viên sẽ xác nhận và xử lý đơn hàng.", "success")
             return redirect(url_for("shop.orders"), code=303)
         except InventoryError as error:
             message = error.message
             if error.status == 403:
                 abort(403)
+    rows, total = _cart_rows(cart)
+    if not rows or len(rows) != len(cart):
+        flash("Giỏ hàng trống hoặc có sản phẩm đã ngừng bán. Vui lòng kiểm tra lại.", "warning")
+        return redirect(url_for("shop.cart"))
+    if request.method == "GET":
+        ticket = session.get("checkout_ticket")
+        try:
+            payload(ticket)
+        except InventoryError:
+            ticket = signer.dumps({"actor": current_user.id, "cart": cart, "code": new_code("sales")})
+        session["checkout_ticket"] = form.ticket.data = ticket
     return render_template("shop/checkout.html", rows=rows, total=total, form=form, message=message), 422 if request.method == "POST" and message else 200

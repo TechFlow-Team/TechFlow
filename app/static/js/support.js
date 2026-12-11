@@ -2,7 +2,8 @@
 // Mục 6 — Hỗ trợ: polling tin nhắn mỗi 5s + gửi trả lời qua fetch (CSP-safe, dựng DOM bằng textContent).
 (function () {
   const tokenMeta = document.querySelector('meta[name="csrf-token"]');
-  const token = tokenMeta ? tokenMeta.getAttribute("content") : "";
+  const formToken = document.querySelector('#support-reply-form [name=csrf_token]');
+  const token = tokenMeta ? tokenMeta.getAttribute("content") : formToken ? formToken.value : "";
 
   const chat = document.querySelector(".support-chat[data-support-thread]");
   if (!chat) return;
@@ -15,6 +16,19 @@
   const form = document.getElementById("support-reply-form");
   const bodyField = document.getElementById("support-body");
   const detailUrl = form ? form.getAttribute("action") : "/support/" + threadId;
+  let sending = false;
+  let polling = null;
+  function feedback(message) {
+    let region = document.getElementById('support-feedback');
+    if (!region) {
+      region = document.createElement('p');
+      region.id = 'support-feedback';
+      region.className = 'support-feedback text-danger';
+      region.setAttribute('role', 'alert');
+      if (form) form.insertBefore(region, form.firstChild);
+    }
+    region.textContent = message;
+  }
 
   function nearBottom() {
     return chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80;
@@ -59,19 +73,26 @@
   }
 
   function poll() {
-    return fetch("/support/" + threadId + "/messages?after=" + lastId, {
+    if (polling) return polling;
+    polling = fetch("/support/" + threadId + "/messages?after=" + lastId, {
       headers: { "X-Requested-With": "XMLHttpRequest" },
       credentials: "same-origin",
     }).then(function (r) {
       return r.ok ? r.json() : null;
-    }).then(handlePayload).catch(function () {});
+    }).then(handlePayload).catch(function () {}).finally(function () { polling = null; });
+    return polling;
   }
 
   if (form) {
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       const value = bodyField ? bodyField.value.trim() : "";
-      if (!value) return;
+      if (!value || sending) return;
+      sending = true;
+      const submit = form.querySelector('button[type=submit]');
+      submit.disabled = true;
+      submit.setAttribute('aria-busy', 'true');
+      feedback('');
       const payload = "body=" + encodeURIComponent(value) + "&csrf_token=" + encodeURIComponent(token);
       fetch(detailUrl, {
         method: "POST",
@@ -87,14 +108,22 @@
           if (bodyField) bodyField.value = "";
           return poll();
         }
+        feedback(r.status === 429 ? 'Bạn gửi tin quá nhanh. Vui lòng chờ 10 giây rồi thử lại.' : r.status === 409 ? 'Hội thoại đã đóng hoặc vừa thay đổi. Tải lại trang để tiếp tục.' : 'Chưa gửi được tin nhắn. Vui lòng tải lại trang và thử lại.');
       }).catch(function () {
-        // Nếu fetch lỗi, người dùng vẫn có thể bấm gửi lại bằng form thường.
+        feedback('Mất kết nối. Nội dung đã được giữ lại; vui lòng thử gửi lại.');
+      }).finally(function () {
+        sending = false;
+        submit.disabled = stopped;
+        submit.removeAttribute('aria-busy');
       });
     });
   }
 
   scrollToBottom();
   if (!stopped) {
-    timer = setInterval(function () { if (!stopped) poll(); }, 5000);
+    timer = setInterval(function () { if (!stopped && !document.hidden) poll(); }, 5000);
+    document.addEventListener("visibilitychange", function () {
+      if (!stopped && !document.hidden) poll();
+    });
   }
 })();

@@ -1,4 +1,4 @@
 <h2>Lịch sử xử lý</h2>
-<ol class="list-group mb-4">
-{% for event in order.events %}<li class="list-group-item"><strong>{{ fulfillment_labels.get(event.status, event.status) }}</strong> · {{ event.created_at|vietnam_time }} · {{ event.actor.full_name if event.actor else 'Hệ thống' }}<p class="mb-0">{{ event.note or '' }}</p></li>{% else %}<li class="list-group-item">Chưa có mốc xử lý.</li>{% endfor %}
+<ol class="order-history">
+{% for event in order.events %}<li><strong>{{ fulfillment_labels.get(event.status, event.status) }}</strong><time>{{ event.created_at|vietnam_time }}</time><small>{{ event.actor.full_name if event.actor else 'Hệ thống' }}</small>{% if event.note %}<p>{{ event.note }}</p>{% endif %}</li>{% else %}<li>Chưa có mốc xử lý.</li>{% endfor %}
 </ol>

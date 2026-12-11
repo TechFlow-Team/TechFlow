@@ -16,7 +16,7 @@ def role_required(*roles):
                          'categories': 'inventory', 'businesses': 'inventory', 'inventory': 'inventory',
                          'purchases': 'inventory', 'warranties': 'warranty', 'content': 'content',
                          'support': 'support'}.get(request.blueprint)
-                if request.endpoint == 'operations.reports':
+                if request.endpoint in {'operations.reports', 'operations.stock_report'}:
                     group = 'reports'
                 elif request.blueprint == 'operations':
                     group = 'inventory'

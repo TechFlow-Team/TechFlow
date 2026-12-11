@@ -1,0 +1,26 @@
+{% extends 'layouts/staff.html' %}
+{% block workspace_content %}
+<section class="ws-panel">
+  <h1>Báo cáo tồn kho</h1>
+  <p><a href="{{ url_for('operations.reports') }}">Báo cáo doanh thu</a></p>
+  <form method="get" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+    <div><label for="stock-q">Tên hoặc SKU</label><input class="form-control" id="stock-q" name="q" maxlength="120" value="{{ q }}"></div>
+    <div><label for="stock-state">Trạng thái</label><select class="form-select" id="stock-state" name="state">
+      {% for key, label in [('', 'Tất cả'), ('active', 'Đang bán'), ('inactive', 'Ngừng bán'), ('low', 'Cần nhập thêm')] %}
+      <option value="{{ key }}"{% if key == state %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select></div>
+    <button class="btn btn-primary">Lọc</button>
+    <button class="btn btn-outline-primary" name="format" value="csv">Xuất CSV</button>
+  </form>
+  <div class="table-responsive">
+    <table class="table">
+      <thead><tr><th>SKU</th><th>Sản phẩm</th><th>Tồn thực</th><th>Đang giữ</th><th>Khả dụng</th><th>Ngưỡng</th></tr></thead>
+      <tbody>{% for product in results.items %}
+        <tr><td>{{ product.sku }}</td><td>{{ product.name }}</td><td>{{ product.stock_quantity }}</td><td>{{ product.reserved_quantity }}</td><td>{{ product.available_quantity }}</td><td>{{ product.reorder_level }}</td></tr>
+      {% else %}<tr><td colspan="6">Không có sản phẩm phù hợp.</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% include 'features/_pages.html' %}
+</section>
+{% endblock %}

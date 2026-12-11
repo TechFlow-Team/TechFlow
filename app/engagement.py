@@ -43,16 +43,28 @@ def compare_state_view():
     return jsonify(compare_state())
 
 
+def comparison_error(product, ids):
+    if len(ids) >= MAX_COMPARE:
+        return 'Chỉ so sánh tối đa 4 sản phẩm. Hãy bỏ bớt trước khi thêm.'
+    others = compare_products()
+    if others and any(other.category_id != product.category_id for other in others):
+        return 'Chỉ so sánh các sản phẩm cùng danh mục.'
+    return None
+
+
 @blueprint.post('/compare/<int:product_id>')
 def compare_toggle(product_id):
     product = db.get_or_404(Product, product_id)
     ids = compare_ids()
     if product.id in ids:
         ids.remove(product.id)
-    elif len(ids) < MAX_COMPARE:
-        ids.append(product.id)
     else:
-        abort(422, description='So sánh tối đa 4 sản phẩm; bỏ một sản phẩm trước khi thêm.')
+        error = comparison_error(product, ids)
+        if error:
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return jsonify(dict(compare_state(), error=error)), 422
+            abort(422, description=error)
+        ids.append(product.id)
     session['compare'] = ids
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.args.get('format') == 'json':
         return jsonify(compare_state())
@@ -65,11 +77,9 @@ def compare_add(product_id):
     ids = compare_ids()
     if product.id in ids:
         return jsonify(compare_state())
-    if len(ids) >= MAX_COMPARE:
-        return jsonify(dict(compare_state(), error='Chỉ so sánh tối đa 4 sản phẩm. Hãy bỏ bớt trước khi thêm.')), 422
-    others = compare_products()
-    if others and others[0].category_id != product.category_id:
-        return jsonify(dict(compare_state(), error='Chỉ so sánh các sản phẩm cùng danh mục.')), 422
+    error = comparison_error(product, ids)
+    if error:
+        return jsonify(dict(compare_state(), error=error)), 422
     ids.append(product.id)
     session['compare'] = ids
     return jsonify(compare_state())

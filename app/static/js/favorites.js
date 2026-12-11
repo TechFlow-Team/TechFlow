@@ -23,6 +23,8 @@
 
   buttons.forEach(function (btn) {
     btn.addEventListener("click", function () {
+      if (btn.disabled) return;
+      btn.disabled = true;
       const id = btn.getAttribute("data-favorite-id");
       const wasOn = btn.getAttribute("aria-pressed") === "true";
       setState(btn, !wasOn); // optimistic
@@ -44,7 +46,7 @@
         .catch(function () {
           setState(btn, wasOn);
           if (window.tfToast) window.tfToast("Không thể cập nhật yêu thích. Vui lòng thử lại.");
-        });
+        }).finally(function () { btn.disabled = false; });
     });
   });
 

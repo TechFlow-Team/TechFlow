@@ -1,10 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Màn hình">
-  <rect width="400" height="300" fill="#f4f7ff"/>
-  <rect x="8" y="8" width="384" height="284" rx="16" fill="none" stroke="#d8e2f6" stroke-width="2"/>
-  <g stroke="#1b3a8f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
-    <rect x="104" y="80" width="192" height="116" rx="10" fill="#eaf0fd"/>
-    <line x1="200" y1="196" x2="200" y2="222"/>
-    <line x1="160" y1="226" x2="240" y2="226" stroke="#111b34"/>
-  </g>
-  <text x="200" y="268" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#111b34">Màn hình</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360" fill="none"><defs><linearGradient id="metal" x1="50" y1="30" x2="290" y2="270" gradientUnits="userSpaceOnUse"><stop stop-color="#E8EEF4"/><stop offset="1" stop-color="#A9B9C8"/></linearGradient><linearGradient id="screen" x1="50" y1="50" x2="300" y2="200" gradientUnits="userSpaceOnUse"><stop stop-color="#25444E"/><stop offset="1" stop-color="#476F7B"/></linearGradient><filter id="shadow" x="-30%" y="-30%" width="170%" height="180%"><feDropShadow dx="0" dy="13" stdDeviation="10" flood-color="#223B50" flood-opacity=".13"/></filter></defs><rect width="480" height="360" fill="#F0F3F6"/><circle cx="342" cy="111" r="90" fill="#E3EAE6"/><ellipse cx="240" cy="302" rx="160" ry="15" fill="#2D4657" fill-opacity=".06"/><g filter="url(#shadow)"><g transform="translate(65 42)"><path d="M160 210H189L199 270H150L160 210Z" fill="url(#metal)"/><rect x="109" y="269" width="132" height="9" rx="4" fill="#B5C0CC"/><rect x="10" y="29" width="330" height="204" rx="13" fill="url(#metal)"/><rect x="17" y="36" width="316" height="180" rx="7" fill="#15283A"/><rect x="24" y="43" width="302" height="165" rx="4" fill="url(#screen)"/><path d="M24 186C93 82 164 127 207 78C256 27 281 111 326 92V208H24Z" fill="#527BB6"/><path d="M58 208C150 110 247 194 293 139C307 125 313 124 326 126V208Z" fill="#9DB9D6"/><circle cx="175" cy="224" r="3" fill="#7B8B9C"/></g></g><text x="240" y="341" fill="#8C9BAA" font-family="Segoe UI,Arial,sans-serif" font-size="10" text-anchor="middle" letter-spacing="1">ẢNH MINH HỌA</text></svg>

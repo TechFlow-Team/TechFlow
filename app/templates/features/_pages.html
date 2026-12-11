@@ -1,0 +1,8 @@
+{% if results.pages > 1 %}
+<nav aria-label="Phân trang" class="d-flex flex-wrap align-items-center gap-2 mt-3">
+  {% set filters = request.args.to_dict() %}
+  {% if results.has_prev %}<a class="btn btn-outline-secondary" href="{{ url_for(request.endpoint, **dict(filters, page=results.prev_num)) }}">Trang trước</a>{% endif %}
+  <span>Trang {{ results.page }} / {{ results.pages }}</span>
+  {% if results.has_next %}<a class="btn btn-outline-secondary" href="{{ url_for(request.endpoint, **dict(filters, page=results.next_num)) }}">Trang sau</a>{% endif %}
+</nav>
+{% endif %}

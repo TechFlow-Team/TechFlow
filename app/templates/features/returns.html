@@ -1,0 +1,28 @@
+{% extends 'layouts/staff.html' %}
+{% block workspace_content %}
+<section class="ws-panel">
+  <h1>Yêu cầu trả hàng</h1>
+  <p>Chỉ xác nhận sau khi đã kiểm tra đủ hàng của đơn. Chọn nhập lại kho nếu hàng có thể bán lại.</p>
+  {% set labels = {'pending': 'Chờ xử lý', 'received': 'Đã nhận hàng trả', 'rejected': 'Đã từ chối'} %}
+  {% for entry in results.items %}
+  <article class="border rounded p-3 mb-3">
+    <h2 class="h5"><a href="{{ url_for('sales.detail', record_id=entry.order_id) }}">{{ entry.order.order_code }}</a></h2>
+    <p>{{ labels[entry.status] }} · {{ entry.created_at|vietnam_time }}</p>
+    <p class="text-break">{{ entry.reason }}</p>
+    {% if entry.status == 'pending' %}
+    <form method="post" action="{{ url_for('fulfillment.resolve_return', entry_id=entry.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="resolution-{{ entry.id }}">Ghi chú cho khách</label>
+      <textarea class="form-control mb-2" id="resolution-{{ entry.id }}" name="resolution" maxlength="500" required></textarea>
+      <label class="d-block mb-2"><input type="checkbox" name="restock" value="1"> Nhập lại hàng đủ điều kiện bán</label>
+      <button class="btn btn-primary" name="action" value="received">Đã nhận đủ hàng</button>
+      <button class="btn btn-outline-danger" name="action" value="rejected">Từ chối</button>
+    </form>
+    {% else %}
+    <p class="text-break">{{ entry.resolution }}{% if entry.restocked %} · Đã nhập lại kho{% endif %}</p>
+    {% endif %}
+  </article>
+  {% else %}<p>Chưa có yêu cầu trả hàng.</p>{% endfor %}
+  {% include 'features/_pages.html' %}
+</section>
+{% endblock %}

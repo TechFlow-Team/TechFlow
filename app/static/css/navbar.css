@@ -1,282 +1,87 @@
-/* ==========================================================================
-   TechFlow storefront — header điều hướng + sidebar tài khoản (Mục 7)
-   Nạp SAU storefront.css/features.css để thắng độ ưu tiên.
-   Giữ tông xanh dương; hoạt động trên cả nền sáng/tối.
-   ========================================================================== */
-:root {
-  --tf-blue: #1b3a8f;
-  --tf-blue-soft: rgba(27, 58, 143, .14);
-  --tf-badge: #e4572e;
-  --tf-line: rgba(127, 127, 127, .25);
-  --tf-hover: rgba(127, 127, 127, .14);
-}
-
-.store-header {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 12px 20px;
-}
-.store-header .tf-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  text-decoration: none;
-  font-weight: 700;
-  color: inherit;
-}
-
-/* Ô tìm kiếm */
-.store-search {
-  flex: 1 1 280px;
-  min-width: 180px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  background: rgba(127, 127, 127, .12);
-  border: 1px solid var(--tf-line);
-  border-radius: 999px;
-}
-.store-search i { opacity: .7; }
-.store-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font-size: .95rem;
-  outline: none;
-}
-.store-search input::placeholder { color: inherit; opacity: .6; }
-
-/* Liên kết chính */
-.store-nav { display: flex; align-items: center; gap: 6px; }
-.store-nav-link {
-  padding: 8px 12px;
-  border-radius: 8px;
-  text-decoration: none;
-  color: inherit;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.store-nav-link:hover,
-.store-nav-link.active { background: var(--tf-blue-soft); color: var(--tf-blue); }
-
-/* Cụm icon + tài khoản */
-.store-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
-.store-icon {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 42px;
-  height: 42px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: inherit;
-  text-decoration: none;
-  cursor: pointer;
-  font-size: 1.15rem;
-}
-.store-icon:hover { background: var(--tf-hover); }
-
-/* Huy hiệu số trên icon */
-.store-count {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: .7rem;
-  font-weight: 700;
-  line-height: 1;
-  color: #fff;
-  background: var(--tf-badge);
-  border-radius: 999px;
-}
-
-/* Menu tài khoản */
-.store-account-toggle { font-size: 1rem; }
-.store-account-name {
-  font-size: .9rem;
-  font-weight: 600;
-  max-width: 130px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.store-account-menu { min-width: 240px; padding: 6px; }
-.store-account-menu .dropdown-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border-radius: 8px;
-  padding: 8px 10px;
-}
-.store-account-menu form { margin: 0; }
+/* Navigation, account layout and comparison tray. */
+.store-announcement { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 34px; padding: 6px max(32px, calc((100% - 1280px)/2)); color: #b9c7dd; background: #17263c; font-size: 10px; letter-spacing: .15px; }
+.store-announcement a { color: #edf4ff; display: inline-flex; align-items: center; gap: 9px; }
+.store-header { display: grid; grid-template-columns: auto minmax(180px, 1fr) auto auto; align-items: center; gap: 30px; position: sticky; top: 0; z-index: 1020; min-height: 82px; padding: 16px max(32px, calc((100% - 1280px)/2)); background: #fffffff5; border-bottom: 1px solid #e2e7ee; backdrop-filter: blur(18px); }
+.store-header .tf-brand { color: #17263c; font-size: 26px; gap: 9px; }
+.store-header .tf-brand small { font-size: 7px; letter-spacing: 1.8px; color: #7c8ba1; }
+.store-header .brand-icon { color: #2558ef; background: #edf2ff; border-color: #e4ebff; width: 35px; height: 39px; font-size: 22px; border-radius: 10px; }
+.store-search { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 15px; height: 44px; background: #f3f5f8; border: 1px solid #e8ecf0; border-radius: 10px; color: #8490a3; transition: border-color .2s, box-shadow .2s; }
+.store-search:focus-within { border-color: #9cb4f5; box-shadow: 0 0 0 3px #2558ef0b; background: #fff; }
+.store-search input { flex: 1; min-width: 0; width: 100%; font-size: 12px; border: 0; background: transparent; outline: none; color: #243751; }
+.store-search input::placeholder { color: #8391a3; }
+.store-search i { font-size: 14px; }
+.store-nav { display: flex; gap: 20px; align-items: center; }
+.store-nav-link { font-size: 12px; font-weight: 600; color: #57677e; padding: 9px 0; white-space: nowrap; position: relative; }
+.store-nav-link:hover, .store-nav-link.active { color: #2558ef; }
+.store-nav-link.active::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; border-radius: 2px; background: #2558ef; }
+.store-actions { display: flex; gap: 4px; align-items: center; min-width: 0; }
+.store-icon { display: inline-flex; align-items: center; justify-content: center; gap: 8px; position: relative; width: 40px; height: 42px; flex-shrink: 0; padding: 8px; border: 0; background: transparent; color: #334967; border-radius: 10px; font-size: 19px; transition: background .2s; }
+.store-icon:hover { color: #2558ef; background: #f0f4fc; }
+.store-count { position: absolute; top: 0; right: 0; min-width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; padding: 0 4px; font-size: 9px; line-height: 1; font-weight: 700; background: #2558ef; color: #fff; border: 2px solid #fff; box-sizing: content-box; }
+.store-account { margin-left: 7px; padding-left: 10px; border-left: 1px solid #e4e9f0; }
+.store-account-toggle { width: auto; font-size: 20px; }
+.store-account-name { font-size: 11px; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.store-account-menu { padding: 8px; min-width: 246px; border: 1px solid #e0e7ef; border-radius: 14px; box-shadow: 0 14px 36px #172d4d18; }
+.store-account-menu .dropdown-item { display: flex; align-items: center; gap: 10px; padding: 11px 12px; font-size: 12px; border-radius: 8px; color: #485e7b; }
+.store-account-menu .dropdown-item:hover { background: #edf3ff; color: #2558ef; }
 .store-account-menu .badge { margin-left: auto; }
-
-/* Khách chưa đăng nhập */
-.store-login, .store-signup {
-  padding: 8px 14px;
-  border-radius: 10px;
-  text-decoration: none;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.store-login { color: inherit; }
-.store-signup { background: var(--tf-blue); color: #fff; }
-.store-logout { margin: 0; }
-
-/* Nút hamburger (ẩn ở desktop) */
-.store-nav-toggle {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: inherit;
-  font-size: 1.4rem;
-  cursor: pointer;
-}
-
-/* Focus rõ ràng cho khả năng tiếp cận */
-.store-icon:focus-visible,
-.store-nav-link:focus-visible,
-.store-nav-toggle:focus-visible,
-.store-search input:focus-visible,
-.account-sidebar a:focus-visible {
-  outline: 2px solid var(--tf-blue);
-  outline-offset: 2px;
-}
-
-/* Bố cục trang tài khoản: sidebar + nội dung */
-.account-layout {
-  display: grid;
-  grid-template-columns: 240px 1fr;
-  gap: 24px;
-  align-items: start;
-}
-.account-sidebar {
-  position: sticky;
-  top: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px;
-  border: 1px solid rgba(127, 127, 127, .2);
-  border-radius: 14px;
-  background: rgba(127, 127, 127, .05);
-}
-.account-sidebar a {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  text-decoration: none;
-  color: inherit;
-  font-weight: 600;
-}
-.account-sidebar a:hover { background: var(--tf-hover); }
-.account-sidebar a.active { background: var(--tf-blue); color: #fff; }
+.store-account-menu form, .store-logout { margin: 0; }
+.store-login, .store-signup { font-size: 11px; font-weight: 600; white-space: nowrap; padding: 11px 12px; border-radius: 9px; }
+.store-login { color: #4d617f; }
+.store-signup { background: #17263c; color: #fff; }
+.store-signup:hover { background: #2558ef; color: #fff; }
+.store-nav-toggle { display: none; width: 36px; height: 38px; border: 0; background: transparent; color: #283e5a; border-radius: 8px; font-size: 23px; }
+.account-layout { display: grid; grid-template-columns: 224px minmax(0, 1fr); align-items: start; gap: 28px; }
+.account-content { min-width: 0; }
+.account-sidebar { display: flex; flex-direction: column; padding: 14px; position: sticky; top: 112px; border: 1px solid #e1e7ed; background: #fff; border-radius: 16px; min-width: 0; gap: 4px; }
+.account-sidebar::before { content: 'KHÔNG GIAN CỦA BẠN'; display: block; padding: 8px 10px 14px; font-size: 8px; letter-spacing: 1.2px; font-weight: 650; color: #8b98aa; }
+.account-sidebar a { display: flex; align-items: center; gap: 10px; padding: 12px 11px; border-radius: 9px; color: #617089; font-size: 12px; font-weight: 550; }
+.account-sidebar a i { font-size: 16px; }
+.account-sidebar a:hover { background: #f3f6fc; color: #2558ef; }
+.account-sidebar a.active { background: #edf2ff; color: #2558ef; font-weight: 650; }
 .account-sidebar a .badge { margin-left: auto; }
-
-/* Mobile */
-@media (max-width: 860px) {
-  .store-nav-toggle { display: inline-flex; }
-  .store-nav {
-    order: 5;
-    flex-basis: 100%;
-    flex-direction: column;
-    align-items: stretch;
-    display: none;
-  }
-  .store-nav.is-open { display: flex; }
-  .store-search { order: 6; flex-basis: 100%; }
-  .store-account-name { display: none; }
-  .account-layout { grid-template-columns: 1fr; }
-  .account-sidebar {
-    position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-  .account-sidebar a { flex: 1 1 auto; justify-content: center; }
-}
-
-/* ===== So sánh (Mục 2): thanh nổi + chip + nút thẻ + bảng diff ===== */
-.store-compare-btn.is-active {
-  background: var(--tf-blue); color: #fff; border-color: var(--tf-blue);
-}
-.compare-bar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030;
-  background: #111b34; color: #fff;
-  box-shadow: 0 -6px 20px rgba(0, 0, 0, .25);
-}
-.compare-bar__inner {
-  display: flex; align-items: center; gap: 14px;
-  max-width: 1200px; margin: 0 auto; padding: 10px 16px; flex-wrap: wrap;
-}
-.compare-bar__title { font-weight: 700; white-space: nowrap; }
-.compare-bar__items { display: flex; gap: 8px; flex: 1; flex-wrap: wrap; min-width: 0; }
-.compare-chip {
-  display: inline-flex; align-items: center; gap: 6px;
-  background: rgba(255, 255, 255, .12); border-radius: 999px; padding: 3px 6px 3px 3px;
-}
-.compare-chip img { width: 30px; height: 30px; object-fit: cover; border-radius: 50%; background: #fff; }
-.compare-chip__name { font-size: .8rem; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.compare-chip__remove {
-  border: 0; background: transparent; color: #fff; cursor: pointer;
-  display: inline-flex; padding: 2px; border-radius: 50%; font-size: .8rem;
-}
-.compare-chip__remove:hover { background: rgba(255, 255, 255, .2); }
-.compare-bar__actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.compare-bar__clear { color: #cdd6f4; }
-.compare-bar__go.disabled { opacity: .5; pointer-events: none; }
-
-/* Bảng so sánh */
-.compare-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
-.compare-difftoggle { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
-.feature-comparison th { white-space: nowrap; }
-.feature-comparison tr.is-diff > td { background: rgba(245, 166, 35, .12); }
+.favorite-heart { display: grid; place-items: center; position: absolute; top: 15px; right: 15px; z-index: 2; width: 33px; height: 33px; border: 1px solid #ffffffcc; border-radius: 50%; background: #ffffffeb; color: #71829b; font-size: 14px; box-shadow: 0 2px 8px #16263c07; transition: color .15s, transform .15s; }
+.favorite-heart:hover { transform: scale(1.08); color: #c64661; }
+.favorite-heart.is-active { color: #c64661; background: #fff1f4; }
+.favorite-btn.is-active { border-color: #d68397; color: #b13e5a; background: #fff4f7; }
+.store-compare-btn.is-active { border-color: #9cb6ff; color: #2558ef; background: #edf3ff; }
+.compare-bar[hidden] { display: none; }
+.compare-bar { position: fixed; z-index: 1030; left: 24px; right: 24px; bottom: 18px; max-width: 1050px; margin: auto; border: 1px solid #32435e; border-radius: 16px; background: #17263c; color: #fff; box-shadow: 0 12px 40px #101c3540; }
+.compare-bar__inner { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 12px 17px; }
+.compare-bar__title { font-size: 11px; white-space: nowrap; color: #c0cee4; }
+.compare-bar__items { display: flex; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #7388a8 transparent; }
+.compare-chip { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; padding: 4px 7px 4px 4px; border: 1px solid #40506a; border-radius: 8px; background: #ffffff08; }
+.compare-chip img { width: 28px; height: 28px; border-radius: 5px; background: #f4f6fb; object-fit: contain; }
+.compare-chip__name { font-size: 10px; max-width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.compare-chip__remove { display: grid; place-items: center; border: 0; background: transparent; color: #c3d2ea; width: 25px; height: 28px; border-radius: 5px; font-size: 9px; }
+.compare-chip__remove:hover { background: #ffffff20; color: #fff; }
+.compare-bar__actions { display: flex; gap: 10px; align-items: center; }
+.compare-bar__clear { color: #b4c4df; font-size: 10px; white-space: nowrap; text-decoration: none; border: 0; background: none; }
+.compare-bar__clear:hover { color: #fff; }
+.compare-bar__go { background: #fff; color: #213752; border: 0; white-space: nowrap; padding: 11px 15px; font-size: 11px; }
+.compare-bar__go:hover { background: #e9f0ff; color: #2558ef; }
+.compare-bar__go.disabled { opacity: .45; pointer-events: none; }
+body.has-compare-items { padding-bottom: 95px; }
+.compare-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 4px 0 20px; }
+.compare-difftoggle { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #496184; }
+.feature-comparison th { min-width: 145px; width: 145px; font-size: 12px; color: #6d7e93; background: #f8fafc; }
+.feature-comparison td { min-width: 200px; font-size: 13px; }
+.feature-comparison tr.is-diff > td { background: #eff7f4; }
 .feature-comparison.show-diff-only tr:not(.is-diff):not(.compare-keep) { display: none; }
-.compare-thumb { width: 90px; height: 70px; object-fit: contain; background: #fff; border-radius: 8px; }
-.compare-desc { max-width: 280px; font-size: .85rem; }
-
-/* ===== Toast dùng chung (Mục 2 + 8) ===== */
-.tf-toast {
-  position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%) translateY(16px);
-  background: #111b34; color: #fff; padding: 10px 18px; border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .3); z-index: 1080; font-weight: 600;
-  opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .25s ease; max-width: 90vw;
-}
-.tf-toast.is-show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-/* ===== Yêu thích (Mục 3): tim trên thẻ ===== */
-.store-card { position: relative; }
-.favorite-heart {
-  position: absolute; top: 10px; right: 10px; z-index: 2;
-  width: 38px; height: 38px;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 50%;
-  background: rgba(255, 255, 255, .92); color: #e4572e;
-  font-size: 1.1rem; cursor: pointer; text-decoration: none;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, .18);
-}
-.favorite-heart:hover { background: #fff; transform: scale(1.06); }
-.favorite-heart .bi-heart-fill { color: #e4572e; }
-.favorite-btn.is-active { background: #e4572e; color: #fff; border-color: #e4572e; }
-.favorites-empty { text-align: center; padding: 42px 12px; }
-.favorites-empty .bi { color: #e4572e; }
+.compare-thumb { width: 160px; height: 115px; object-fit: contain; background: #f5f7fa; border-radius: 12px; }
+.compare-desc { max-width: 280px; }
+.tf-toast { position: fixed; z-index: 1100; bottom: 110px; left: 50%; transform: translate(-50%, 12px); max-width: min(480px, calc(100% - 32px)); padding: 13px 18px; border: 1px solid #364e6d; border-radius: 12px; background: #17263c; color: #fff; box-shadow: 0 12px 36px #17263c22; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; }
+.tf-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+.store-footer { border-top: 1px solid #dfe6ed; padding: 48px max(32px, calc((100% - 1280px)/2)) 20px; background: #edf1f5; color: #687a91; }
+.footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 50px; padding-bottom: 34px; }
+.footer-grid .tf-brand { color: #223853; }
+.footer-grid .brand-icon { background: #e1e9f6; color: #2558ef; }
+.footer-grid > div > p { max-width: 340px; font-size: 12px; line-height: 1.8; margin: 16px 0 0; }
+.footer-grid h2 { font-size: 11px; font-weight: 650; color: #334b68; margin: 7px 0 18px; }
+.footer-grid > nav { display: flex; flex-direction: column; align-items: start; gap: 12px; }
+.footer-grid > nav a { color: #6b7d94; font-size: 12px; }
+.footer-grid > nav a:hover { color: #2558ef; }
+.footer-bottom { padding-top: 18px; border-top: 1px solid #dbe2eb; display: flex; justify-content: space-between; gap: 20px; font-size: 10px; }
+@media(max-width: 1199px) { .store-header { gap: 20px; padding-left: 20px; padding-right: 20px; } .store-account-name { display: none; } .store-nav { gap: 14px; } }
+@media(max-width: 860px) { .store-announcement { padding: 7px 20px; font-size: 9px; } .store-header { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px 12px; min-height: 0; padding: 12px 20px; } .store-nav-toggle { display: grid; place-items: center; } .store-header .tf-brand { font-size: 24px; } .store-header .tf-brand small { display: none; } .store-header .brand-icon { width: 29px; height: 31px; font-size: 18px; } .store-search { grid-column: 1/-1; grid-row: 2; height: 39px; } .store-nav { display: none; grid-column: 1/-1; grid-row: 3; padding: 6px; background: #f5f7fc; border-radius: 10px; gap: 8px; } .store-nav.is-open { display: flex; } .store-nav-link { padding: 9px 15px; } .store-nav-link.active::after { display: none; } .store-actions { gap: 0; justify-content: end; } .store-icon { width: 35px; height: 36px; font-size: 17px; } .store-account { margin-left: 3px; padding-left: 4px; } .store-signup { display: none; } .store-login { font-size: 10px; padding: 8px; } .account-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; } .account-sidebar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); position: static; padding: 8px; gap: 5px; border-radius: 14px; } .account-sidebar::before { display: none; } .account-sidebar a { padding: 10px 5px; min-width: 0; font-size: 10px; justify-content: center; flex-direction: column; gap: 5px; text-align: center; position: relative; } .account-sidebar a .badge { position: absolute; right: 8px; top: 6px; } .compare-bar { left: 12px; right: 12px; bottom: 12px; border-radius: 14px; } .compare-bar__inner { grid-template-columns: 1fr auto; gap: 10px; padding: 12px; } .compare-bar__title { grid-column: 1; grid-row: 1; } .compare-bar__actions { grid-column: 2; grid-row: 1; gap: 8px; } .compare-bar__items { grid-column: 1/-1; grid-row: 2; } .compare-bar__go { font-size: 10px; padding: 9px 12px; } .compare-bar__clear { font-size: 9px; } body.has-compare-items { padding-bottom: 145px; } .favorite-heart { top: 12px; right: 12px; width: 29px; height: 29px; font-size: 12px; } .footer-grid { grid-template-columns: 1fr 1fr; gap: 28px; } .footer-grid > div { grid-column: 1/-1; } .store-footer { padding: 32px 22px 18px; } .footer-bottom { flex-direction: column; gap: 6px; } }
+@media(max-width: 380px) { .store-header { padding-left: 12px; padding-right: 12px; gap: 7px; } .store-header .tf-brand { font-size: 21px; gap: 5px; } .store-icon { width: 31px; } .store-header .brand-icon { width: 25px; } .store-announcement > span { font-size: 8px; } }

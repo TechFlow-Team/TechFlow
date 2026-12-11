@@ -12,18 +12,28 @@
   <div class="table-responsive">
     <table class="table feature-comparison compare-table">
       <tbody>
+        {% for key, label in (products[0].category.specification_fields or {}).items() %}
+        {% set values = [] %}{% for p in products %}{% set _ = values.append((p.specifications or {}).get(key, 'Chưa cập nhật')) %}{% endfor %}
+        <tr class="{{ 'is-diff' if values|unique|list|length > 1 }}"><th>{{ label }}</th>{% for value in values %}<td>{{ value }}</td>{% endfor %}</tr>
+        {% endfor %}
         <tr class="compare-keep"><th>Ảnh</th>{% for p in products %}<td><img class="compare-thumb" src="{{ product_image_src(p) }}" alt="{{ p.name }}" loading="lazy"></td>{% endfor %}</tr>
-        <tr class="{{ 'is-diff' if products|map(attribute='name')|unique|list|length > 1 }}"><th>Tên</th>{% for p in products %}<td><a href="{{ url_for('shop.product_detail', product_id=p.id) }}">{{ p.name }}</a></td>{% endfor %}</tr>
+        <tr class="{{ 'is-diff' if products|map(attribute='name')|unique|list|length > 1 }}"><th>Tên</th>{% for p in products %}<td>{% if p.is_active %}<a href="{{ url_for('shop.product_detail', product_id=p.id) }}">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}</td>{% endfor %}</tr>
         <tr class="{{ 'is-diff' if products|map(attribute='selling_price')|unique|list|length > 1 }}"><th>Giá</th>{% for p in products %}<td class="compare-price">{{ p.selling_price|vnd }}</td>{% endfor %}</tr>
         <tr class="{{ 'is-diff' if products|map(attribute='brand')|unique|list|length > 1 }}"><th>Thương hiệu</th>{% for p in products %}<td>{{ p.brand or 'Chưa cập nhật' }}</td>{% endfor %}</tr>
         <tr class="{{ 'is-diff' if products|map(attribute='model')|unique|list|length > 1 }}"><th>Model</th>{% for p in products %}<td>{{ p.model or 'Chưa cập nhật' }}</td>{% endfor %}</tr>
-        <tr class="{{ 'is-diff' if products|map(attribute='warranty_months')|unique|list|length > 1 }}"><th>Bảo hành</th>{% for p in products %}<td>{% if p.warranty_enabled and p.warranty_months %}{{ p.warranty_months }} tháng{% else %}Không có{% endif %}</td>{% endfor %}</tr>
-        <tr class="{{ 'is-diff' if products|map(attribute='stock_quantity')|unique|list|length > 1 }}"><th>Tồn kho</th>{% for p in products %}<td>{% if p.stock_quantity %}Còn {{ p.stock_quantity }}{% else %}Hết hàng{% endif %}</td>{% endfor %}</tr>
-        <tr><th>Danh mục</th>{% for p in products %}<td>{{ p.category.name }}</td>{% endfor %}</tr>
-        <tr><th>Điểm đánh giá</th>{% for p in products %}{% set r = ratings.get(p.id, {}) %}<td>{% if r.get('count') %}{{ '%.1f'|format(r.avg) }}/5 ({{ r.count }} đánh giá){% else %}Chưa có{% endif %}</td>{% endfor %}</tr>
-        <tr><th>Mô tả</th>{% for p in products %}<td class="compare-desc">{{ p.description or 'Chưa cập nhật' }}</td>{% endfor %}</tr>
+        <tr class="{{ 'is-diff' if products|map(attribute='warranty_months')|unique|list|length > 1 or products|map(attribute='warranty_enabled')|unique|list|length > 1 }}"><th>Bảo hành</th>{% for p in products %}<td>{% if p.warranty_enabled and p.warranty_months %}{{ p.warranty_months }} tháng{% else %}Không có{% endif %}</td>{% endfor %}</tr>
+        <tr class="{{ 'is-diff' if products|map(attribute='available_quantity')|unique|list|length > 1 }}"><th>Tồn kho</th>{% for p in products %}<td>{% if p.available_quantity %}Còn {{ p.available_quantity }}{% else %}Hết hàng{% endif %}</td>{% endfor %}</tr>
+        <tr class="{{ 'is-diff' if products|map(attribute='is_active')|unique|list|length > 1 }}"><th>Trạng thái</th>{% for p in products %}<td>{{ 'Đang bán' if p.is_active else 'Ngừng bán' }}</td>{% endfor %}</tr>
+        <tr class="{{ 'is-diff' if products|map(attribute='category_id')|unique|list|length > 1 }}"><th>Danh mục</th>{% for p in products %}<td>{{ p.category.name }}</td>{% endfor %}</tr>
+        {% set rating_values=[] %}{% for p in products %}{% set r=ratings.get(p.id, {}) %}{% set _ = rating_values.append((r.get('avg',0),r.get('count',0))) %}{% endfor %}
+        <tr class="{{ 'is-diff' if rating_values|unique|list|length > 1 }}"><th>Điểm đánh giá</th>{% for p in products %}{% set r = ratings.get(p.id, {}) %}<td>{% if r.get('count') %}{{ '%.1f'|format(r.avg) }}/5 ({{ r.count }} đánh giá){% else %}Chưa có{% endif %}</td>{% endfor %}</tr>
+        <tr class="{{ 'is-diff' if products|map(attribute='description')|unique|list|length > 1 }}"><th>Mô tả</th>{% for p in products %}<td class="compare-desc">{{ p.description or 'Chưa cập nhật' }}</td>{% endfor %}</tr>
+        {% for key, label in (products[0].category.specification_fields or {}).items() %}
+        {% set values = [] %}{% for p in products %}{% set _ = values.append((p.specifications or {}).get(key, 'Chưa cập nhật')) %}{% endfor %}
+        <tr class="{{ 'is-diff' if values|unique|list|length > 1 }}"><th>{{ label }}</th>{% for value in values %}<td>{{ value }}</td>{% endfor %}</tr>
+        {% endfor %}
         <tr class="compare-keep"><th>Thao tác</th>{% for p in products %}<td>
-          <form method="post" action="{{ url_for('shop.add_to_cart', product_id=p.id) }}" class="mb-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="quantity" value="1"><button class="btn btn-primary btn-sm" {% if not p.stock_quantity %}disabled{% endif %}>Thêm giỏ</button></form>
+          <form method="post" action="{{ url_for('shop.add_to_cart', product_id=p.id) }}" class="mb-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="quantity" value="1"><button class="btn btn-primary btn-sm" {% if not p.available_quantity or not p.is_active %}disabled{% endif %}>Thêm giỏ</button></form>
           <button type="button" class="btn btn-outline-danger btn-sm" data-compare-remove="{{ p.id }}">Bỏ so sánh</button>
         </td>{% endfor %}</tr>
       </tbody>

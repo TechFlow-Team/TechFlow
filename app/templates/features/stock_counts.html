@@ -1,0 +1,35 @@
+{% extends 'layouts/staff.html' %}
+{% block workspace_content %}
+<section class="ws-panel">
+  <h1>Kiểm kê kho</h1>
+  <form method="post" class="row g-3 mb-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-3"><label for="sku">Mã SKU</label><input class="form-control" id="sku" name="sku" maxlength="50" value="{{ q }}" required></div>
+    <div class="col-md-3"><label for="counted">Số lượng thực đếm</label><input class="form-control" id="counted" type="number" min="0" max="4294967295" name="counted" required></div>
+    <div class="col-md-4"><label for="reason">Lý do kiểm kê</label><input class="form-control" id="reason" name="reason" maxlength="255" required></div>
+    <div class="col-md-2 align-self-end"><button class="btn btn-primary">Gửi duyệt</button></div>
+  </form>
+  <form method="get" class="d-flex gap-2 mb-3">
+    <input class="form-control" name="q" value="{{ q }}" maxlength="100" aria-label="Tìm phiếu theo sản phẩm hoặc SKU">
+    <button class="btn btn-outline-primary">Tìm</button>
+  </form>
+  {% set labels = {'pending': 'Chờ duyệt', 'approved': 'Đã duyệt', 'rejected': 'Đã từ chối'} %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Sản phẩm</th><th>Trong sổ</th><th>Thực đếm</th><th>Chênh lệch</th><th>Lý do</th><th>Trạng thái</th></tr></thead>
+      <tbody>{% for row in results.items %}
+      <tr><td>{{ row.product.sku }} · {{ row.product.name }}</td><td>{{ row.recorded }}</td><td>{{ row.counted }}</td>
+        <td>{{ '%+d'|format(row.counted - row.recorded) }}</td><td class="text-break">{{ row.reason }}</td>
+        <td>{{ labels[row.status] }}{% if row.reviewed_by %}<br><small>Người duyệt #{{ row.reviewed_by }} · {{ row.reviewed_at|vietnam_time }}</small>{% endif %}
+        {% if row.status == 'pending' and current_user.role == 'admin' %}
+        <form method="post" action="{{ url_for('fulfillment.review_count', entry_id=row.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-primary" name="action" value="approved">Duyệt</button>
+          <button class="btn btn-sm btn-outline-danger" name="action" value="rejected">Từ chối</button>
+        </form>{% endif %}</td></tr>
+      {% else %}<tr><td colspan="6">Chưa có phiếu kiểm kê.</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% include 'features/_pages.html' %}
+</section>
+{% endblock %}

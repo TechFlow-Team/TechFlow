@@ -1,4 +1,6 @@
 """Create a customer order as a draft; staff confirmation remains responsible for stock movement."""
+import re
+
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -19,10 +21,12 @@ def _product_id(value):
     return int(raw)
 
 
-def place_client_order(user_id: int, cart: dict) -> int:
+def place_client_order(user_id: int, cart: dict, *, code: str | None = None) -> int:
     if not cart or len(cart) > 20:
         raise InventoryError("Giỏ hàng trống hoặc có quá nhiều mặt hàng.", 422)
     try:
+        if code is not None and not re.fullmatch(r"SO-[0-9]{8}-[0-9A-F]{16}", code):
+            raise InventoryError("Mã xác nhận đơn không hợp lệ.", 422)
         ids = [_product_id(key) for key in cart]
         if len(set(ids)) != len(ids):
             raise InventoryError("Giỏ hàng không hợp lệ.", 422)
@@ -32,8 +36,19 @@ def place_client_order(user_id: int, cart: dict) -> int:
             customer = session.scalar(select(Customer).where(Customer.user_id == user_id, Customer.is_active.is_(True)).with_for_update())
             if not user or not user.is_active or user.role != "client" or not customer:
                 raise InventoryError("Tài khoản khách hàng không còn hoạt động.", 403)
+            # The user lock serializes retries, including concurrent requests on
+            # separate workers. order_code already has a database UNIQUE guard.
+            if code is not None:
+                # This is the first snapshot read, after acquiring the user lock.
+                # Avoid gap locks for absent codes across different customers.
+                existing = session.scalar(select(SalesOrder).where(SalesOrder.order_code == code))
+                if existing:
+                    stored = {item.product_id: item.quantity for item in existing.items}
+                    if existing.created_by != user_id or stored != quantities:
+                        raise InventoryError("Mã xác nhận đã được dùng cho một đơn hàng khác.", 409)
+                    return existing.id
             products = lock_products(session, ids)
-            order = SalesOrder(order_code=new_code("sales"), customer_name=customer.name,
+            order = SalesOrder(order_code=code or new_code("sales"), customer_name=customer.name,
                 customer_phone=customer.phone, customer_email=customer.email, customer_address=customer.address,
                 customer_id=customer.id, created_by=user.id, order_date=utc_now(), status="draft", total_amount=0,
                 notes="Đơn đặt qua cửa hàng trực tuyến")
@@ -45,7 +60,7 @@ def place_client_order(user_id: int, cart: dict) -> int:
                 if not product or not product.is_active:
                     raise InventoryError("Một sản phẩm trong giỏ không còn được bán.", 422)
                 qty = quantities[product_id]
-                if qty > product.stock_quantity:
+                if qty > product.available_quantity:
                     raise InventoryError(f"Sản phẩm {product.name} không đủ tồn kho.", 422)
                 unit = money(product.selling_price)
                 line_total = money(unit * qty)

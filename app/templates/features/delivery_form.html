@@ -1,0 +1,14 @@
+<section class="ws-panel p-3 mb-3">
+  <h2 class="h5">Thông tin vận đơn</h2>
+  {% if record.status == 'draft' and record.fulfillment_status in ['confirmed', 'shipping'] %}
+  <form class="row g-3" method="post" action="{{ url_for('fulfillment.delivery', order_id=record.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-3"><label for="carrier">Đơn vị vận chuyển</label><input class="form-control" id="carrier" name="carrier" maxlength="80" value="{{ record.carrier or '' }}" required></div>
+    <div class="col-md-3"><label for="tracking">Mã vận đơn</label><input class="form-control" id="tracking" name="tracking_number" maxlength="100" value="{{ record.tracking_number or '' }}" required></div>
+    <div class="col-md-3"><label for="estimated">Ngày dự kiến giao</label><input class="form-control" id="estimated" type="date" name="estimated_delivery" value="{{ record.estimated_delivery or '' }}"></div>
+    <div class="col-md-3 align-self-end"><button class="btn btn-primary">Lưu vận đơn</button></div>
+  </form>
+  {% else %}
+  <p>{{ record.carrier }} · {{ record.tracking_number }}{% if record.estimated_delivery %} · Dự kiến {{ record.estimated_delivery.strftime('%d/%m/%Y') }}{% endif %}</p>
+  {% endif %}
+</section>

@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.extensions import db
-from app.models import (SalesOrder, SalesOrderItem, Product, Customer, User,
+from app.models import (ReturnRequest, SalesOrder, SalesOrderItem, Product, Customer, User,
     WarrantyCoverage, WarrantyDevice, WarrantyTicket, WarrantyEvent)
 from app.models.base import utc_now
 from app.services.inventory_service import InventoryError, actor_for, audit, quantity
@@ -81,6 +81,10 @@ def lock_sale(session, item_id):
     order = session.scalar(select(SalesOrder).where(SalesOrder.id==order_id).with_for_update()) if order_id else None
     if not order or order.status!='completed':
         raise InventoryError('Chỉ tiếp nhận từ đơn bán đã hoàn thành và chưa bị hủy.',422)
+    returned = session.scalar(select(ReturnRequest.id).where(ReturnRequest.order_id == order.id,
+                              ReturnRequest.status == 'received').limit(1).with_for_update())
+    if returned:
+        raise InventoryError('Đơn đã nhận hàng trả. Không thể mở phiếu bảo hành mới.', 422)
     item = session.get(SalesOrderItem,item_id)
     return order,item
 

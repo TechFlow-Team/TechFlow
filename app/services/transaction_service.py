@@ -6,12 +6,13 @@ from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app.extensions import db
-from app.models import Business, PurchaseReceipt, PurchaseReceiptItem, SalesOrder, SalesOrderItem
+from app.models import Business, PurchaseReceipt, PurchaseReceiptItem, ReturnRequest, SalesOrder, SalesOrderItem
 from app.models.base import utc_now
 from app.services.inventory_service import (InventoryError, actor_for, audit, change_stock,
     lock_products, money, quantity)
 from app.models import Customer
 from app.services.customer_service import insert_customer, DuplicateCustomer
+from app.services.notifications import queue_notice
 
 MODELS = {'purchases': (PurchaseReceipt, PurchaseReceiptItem, 'receipt_code', 'receipt_id'),
           'sales': (SalesOrder, SalesOrderItem, 'order_code', 'order_id')}
@@ -105,7 +106,7 @@ def create_document(kind, actor_id, header, lines, code=None):
                     raise InventoryError('Không thể tạo giao dịch với sản phẩm ngừng hoạt động.', 422)
                 qty = quantity(line.get('quantity', ''))
                 unit = money(line.get('unit_cost', '')) if kind == 'purchases' else money(product.selling_price)
-                if kind == 'sales' and qty > product.stock_quantity:
+                if kind == 'sales' and qty > product.available_quantity:
                     raise InventoryError(f'Sản phẩm {product.sku} không đủ tồn kho.')
                 line_total = money(unit * qty)
                 total = money(total + line_total)
@@ -132,6 +133,37 @@ def create_document(kind, actor_id, header, lines, code=None):
         raise InventoryError('Phiếu đã được gửi hoặc dữ liệu đã thay đổi. Kiểm tra danh sách trước khi tạo lại.') from None
     except SQLAlchemyError:
         raise InventoryError('Chưa thể xác nhận kết quả lưu. Kiểm tra danh sách trước khi thử lại.', 503) from None
+
+
+def document_items(session, item_model, parent_field, identifier):
+    items = session.scalars(select(item_model).where(getattr(item_model, parent_field) == identifier)
+                            .order_by(item_model.product_id)).all()
+    if not items:
+        raise InventoryError('Giao dịch không có dòng sản phẩm hợp lệ.')
+    return items
+
+
+def change_reservation(document, items, products, reserve):
+    if document.stock_reserved == reserve:
+        return
+    for item in items:
+        product = products[item.product_id]
+        if reserve:
+            if not product.is_active or item.quantity > product.available_quantity:
+                raise InventoryError(f'Sản phẩm {product.sku} không đủ hàng khả dụng để giữ cho đơn.')
+            product.reserved_quantity += item.quantity
+        else:
+            product.reserved_quantity -= item.quantity
+    document.stock_reserved = reserve
+
+
+def notify_order(session, document, status):
+    labels = {'confirmed': 'đã xác nhận', 'shipping': 'đang giao', 'rejected': 'đã từ chối',
+              'completed': 'đã hoàn tất', 'cancelled': 'đã hủy'}
+    if document.creator.role == 'client':
+        queue_notice(session, document.created_by, f'Cập nhật đơn {document.order_code}',
+                     f'Đơn {document.order_code} {labels[status]}. Đăng nhập TechFlow để xem chi tiết.',
+                     path=f'/account/orders/{document.id}')
 
 
 def transition(kind, actor_id, identifier, action, note=None):
@@ -161,23 +193,31 @@ def transition(kind, actor_id, identifier, action, note=None):
                 allowed = {'confirm': {'waiting'}, 'ship': {'confirmed'}, 'reject': {'waiting', 'confirmed'}}
                 if document.status != 'draft' or document.fulfillment_status not in allowed[action]:
                     raise InventoryError('Trạng thái đơn đã thay đổi; hãy tải lại.')
+                if (action in {'confirm', 'ship'} and not document.stock_reserved
+                        or action == 'reject' and document.stock_reserved):
+                    items = document_items(session, item_model, parent_field, identifier)
+                    products = lock_products(session, [item.product_id for item in items])
+                    change_reservation(document, items, products, reserve=action != 'reject')
                 document.fulfillment_status = {'confirm': 'confirmed', 'ship': 'shipping', 'reject': 'rejected'}[action]
                 if action == 'reject':
                     document.status = 'cancelled'
                 session.add(OrderEvent(order_id=document.id, actor_id=actor.id, status=document.fulfillment_status, note=note or None))
+                notify_order(session, document, document.fulfillment_status)
                 audit(session, actor.id, action, model.__tablename__, identifier)
                 return
             if document.status not in {'draft', 'completed'} or (action == 'complete' and document.status != 'draft'):
                 raise InventoryError('Trạng thái giao dịch đã thay đổi; không thể xử lý lại.')
             if kind == 'sales' and action == 'complete' and document.creator.role == 'client' and document.fulfillment_status != 'shipping':
                 raise InventoryError('Đơn trực tuyến cần được xác nhận và giao trước khi hoàn tất.')
-            items = session.scalars(select(item_model).where(getattr(item_model, parent_field) == identifier).order_by(item_model.product_id)).all()
-            if not items:
-                raise InventoryError('Giao dịch không có dòng sản phẩm hợp lệ.')
+            items = document_items(session, item_model, parent_field, identifier)
             if kind == 'sales':
                 from app.models import WarrantyCoverage, WarrantyDevice, WarrantyTicket
                 from app.services.warranty_service import expiry, local_day
                 if action == 'cancel' and document.status == 'completed':
+                    returned = session.scalar(select(ReturnRequest.id).where(ReturnRequest.order_id == identifier,
+                        ReturnRequest.status.in_(('pending', 'received'))).limit(1).with_for_update())
+                    if returned:
+                        raise InventoryError('Đơn đã có yêu cầu trả hàng đang xử lý hoặc đã nhận hàng trả.')
                     opened = session.scalar(select(WarrantyTicket.id).join(WarrantyDevice).join(WarrantyCoverage)
                         .where(WarrantyCoverage.sale_item_id.in_([i.id for i in items]),
                                WarrantyTicket.status != 'returned').limit(1).with_for_update())
@@ -190,8 +230,13 @@ def transition(kind, actor_id, identifier, action, note=None):
                         if coverage.enabled:
                             coverage.starts_on = local_day(document.completed_at)
                             coverage.expires_on = expiry(coverage.starts_on, coverage.months)
-            if action == 'complete' or document.status == 'completed':
+            moves_stock = action == 'complete' or document.status == 'completed'
+            releases_stock = kind == 'sales' and document.stock_reserved
+            if moves_stock or releases_stock:
                 products = lock_products(session, [item.product_id for item in items])
+                if releases_stock:
+                    change_reservation(document, items, products, reserve=False)
+            if moves_stock:
                 if action == 'complete' and kind == 'purchases':
                     supplier = session.get(Business, document.business_id)
                     if not supplier or not supplier.is_active:
@@ -205,6 +250,8 @@ def transition(kind, actor_id, identifier, action, note=None):
                         delta, movement = (qty, 'purchase_in') if action == 'complete' else (-qty, 'adjustment')
                     else:
                         delta, movement = (-qty, 'sale_out') if action == 'complete' else (qty, 'sale_return')
+                        if action == 'complete':
+                            item.unit_cost_snapshot = product.purchase_price
                     change_stock(session, product, delta, movement,
                         'purchase_receipt' if kind == 'purchases' else 'sales_order', identifier, actor_id,
                         'Đảo kho do hủy phiếu nhập' if kind == 'purchases' and action == 'cancel' else None)
@@ -212,6 +259,7 @@ def transition(kind, actor_id, identifier, action, note=None):
             if kind == 'sales':
                 from app.models import OrderEvent
                 document.fulfillment_status = document.status
+                notify_order(session, document, document.fulfillment_status)
                 session.add(OrderEvent(order_id=document.id, actor_id=actor.id, status=document.status, note=note or None))
             audit(session, actor_id, action, model.__tablename__, identifier)
     except InventoryError:

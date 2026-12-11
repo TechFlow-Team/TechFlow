@@ -1,6 +1,7 @@
 import logging
+import mimetypes
 
-from flask import Flask, request
+from flask import Flask, request, session
 
 from app.config import load_config
 from app.extensions import csrf, db, login_manager, migrate
@@ -8,6 +9,8 @@ from app.services.image_storage import display_product_image, product_image_src,
 
 
 def create_app() -> Flask:
+    # Python 3.12 slim may lack a system MIME entry for our converted uploads.
+    mimetypes.add_type("image/webp", ".webp")
     app = Flask(__name__)
     app.config.update(load_config())
     logging.basicConfig(
@@ -29,7 +32,8 @@ def create_app() -> Flask:
         if not user_id.isascii() or not user_id.isdigit() or len(user_id) > 20:
             return None
         user = db.session.get(models.User, int(user_id))
-        return user if user and user.is_active and user.role in {"admin", "staff", "client"} else None
+        return user if (user and user.is_active and user.role in {"admin", "staff", "client"}
+                        and session.get("auth_version", 0) == user.session_version) else None
     csrf.init_app(app)
 
     from app.main.routes import blueprint
@@ -67,6 +71,10 @@ def create_app() -> Flask:
     from app.support import blueprint as support_blueprint
     app.register_blueprint(engagement_blueprint)
     app.register_blueprint(support_blueprint)
+    from app.fulfillment import blueprint as fulfillment_blueprint
+    app.register_blueprint(fulfillment_blueprint)
+    from app.product_details import blueprint as product_details_blueprint
+    app.register_blueprint(product_details_blueprint)
 
     @app.template_filter("vnd")
     def format_vnd(value):
@@ -94,7 +102,8 @@ def create_app() -> Flask:
     def security_headers(response):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Referrer-Policy"] = ("no-referrer" if request.endpoint == "auth.reset_password"
+                                               else "strict-origin-when-cross-origin")
         # Permit product URLs and the configured private S3 image origin where needed.
         image_sources = "'self' data:"
         if request.blueprint == "products":

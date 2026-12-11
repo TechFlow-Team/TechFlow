@@ -6,9 +6,12 @@
   <div class="account-content">
 <section class="panel"><span class="store-eyebrow">TÀI KHOẢN KHÁCH HÀNG</span><h1>Hồ sơ và địa chỉ giao hàng</h1>
 {% if message %}<div class="alert alert-danger" role="alert">{{ message }}</div>{% endif %}
-<form method="post" novalidate>{{ form.hidden_tag() }}
+<form method="post" novalidate class="profile-form">{{ form.hidden_tag() }}
   {% for field in [form.full_name, form.email, form.phone, form.address] %}<div class="mb-3">{{ field.label(class="form-label") }}{{ field(class="form-control" + (" is-invalid" if field.errors else "")) }}{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>{% endfor %}
+  <label for="profile-password">Mật khẩu hiện tại (khi đổi email)</label>
+  <input class="form-control mb-3" type="password" id="profile-password" name="current_password" maxlength="128" autocomplete="current-password">
   <button class="btn btn-primary" type="submit">Lưu thay đổi</button> <a class="btn btn-light" href="{{ url_for('shop.orders') }}">Đơn hàng của tôi</a>
+  <a class="btn btn-light" href="{{ url_for('auth.change_password') }}">Đổi mật khẩu</a>
 </form></section>
   </div>
 </div>

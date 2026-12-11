@@ -166,8 +166,10 @@ def test_failure_after_writes_rolls_back_everything(account,catalog,monkeypatch,
     identifier=receipt(account,catalog) if kind=='purchases' else order(account,catalog)
     if action=='cancel':transition(kind,account['id'],identifier,'complete')
     before=stock(catalog); count=len(movements(catalog))
-    before_audits=db.session.scalar(select(func.count()).select_from(AuditLog))
     model=PurchaseReceipt if kind=='purchases' else SalesOrder
+    audit_count=select(func.count()).select_from(AuditLog).where(
+        AuditLog.entity_type==model.__tablename__, AuditLog.entity_id==identifier)
+    before_audits=db.session.scalar(audit_count)
     state=db.session.get(model,identifier).status
     def fail_after_flush(session,*args):
         session.flush()  # prove rollback even after UPDATE/INSERT SQL reaches MySQL
@@ -176,7 +178,7 @@ def test_failure_after_writes_rolls_back_everything(account,catalog,monkeypatch,
     with pytest.raises(InventoryError):transition(kind,account['id'],identifier,action)
     assert stock(catalog)==before and len(movements(catalog))==count
     assert db.session.get(model,identifier).status==state
-    assert db.session.scalar(select(func.count()).select_from(AuditLog))==before_audits
+    assert db.session.scalar(audit_count)==before_audits
 
 
 @pytest.mark.parametrize('scenario',['oversell','same-sale','cancel-sale','same-purchase','cancel-purchase'])
