@@ -1,5 +1,5 @@
 from flask_wtf import FlaskForm
-from wtforms import PasswordField, StringField, SubmitField
+from wtforms import HiddenField, PasswordField, StringField, SubmitField
 from wtforms.validators import DataRequired, EqualTo, Length, Regexp
 
 
@@ -18,6 +18,10 @@ class RegisterForm(FlaskForm):
 
 class CheckoutForm(FlaskForm):
     submit = SubmitField("Đặt hàng")
+
+
+class CheckoutConfirmationForm(CheckoutForm):
+    ticket = HiddenField(validators=[DataRequired()])
 
 
 class ProfileForm(FlaskForm):

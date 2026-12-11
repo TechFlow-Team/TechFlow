@@ -1,4 +1,5 @@
 import logging
+import mimetypes
 
 from flask import Flask, request
 
@@ -8,6 +9,8 @@ from app.services.image_storage import display_product_image, product_image_src,
 
 
 def create_app() -> Flask:
+    # Python 3.12 slim may lack a system MIME entry for our converted uploads.
+    mimetypes.add_type("image/webp", ".webp")
     app = Flask(__name__)
     app.config.update(load_config())
     logging.basicConfig(

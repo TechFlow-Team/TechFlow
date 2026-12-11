@@ -19,8 +19,10 @@ def test_cart_checkout_and_saved_order_share_real_total(auth_client, people):
     rejected = post(auth_client, '/cart/discount', code='TECHFLOW10')
     assert rejected.status_code == 422
     assert rejected.get_json()['total_display'] == total
-    assert total in auth_client.get('/checkout').text
-    assert post(auth_client, '/checkout').status_code == 303
+    checkout = auth_client.get('/checkout')
+    assert total in checkout.text
+    ticket = re.search(r'name="ticket"[^>]*value="([^"]+)"', checkout.text).group(1)
+    assert post(auth_client, '/checkout', ticket=ticket).status_code == 303
     db.session.rollback()
     order = db.session.scalar(select(SalesOrder).where(SalesOrder.created_by == people['client']['id']))
     product = db.session.get(Product, product_id)

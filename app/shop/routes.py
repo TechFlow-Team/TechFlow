@@ -2,6 +2,7 @@ import re
 
 from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_user
+from itsdangerous import BadData, URLSafeTimedSerializer
 from sqlalchemy import or_, select, func
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import selectinload
@@ -12,7 +13,8 @@ from app.models import Category, Customer, Favorite, Product, SalesOrder, SalesO
 from app.services.client_order_service import cancel_client_order, place_client_order
 from app.services.customer_service import normalize_registered_profile
 from app.services.inventory_service import InventoryError
-from app.shop.forms import CheckoutForm, ProfileForm, RegisterForm
+from app.services.transaction_service import new_code
+from app.shop.forms import CheckoutConfirmationForm, CheckoutForm, ProfileForm, RegisterForm
 
 blueprint = Blueprint("shop", __name__)
 MAX_PRODUCT_ID = 18446744073709551615
@@ -405,20 +407,45 @@ def profile():
 @client_required
 def checkout():
     cart = _cart()
-    rows, total = _cart_rows(cart)
-    if not rows or len(rows) != len(cart):
-        flash("Giỏ hàng trống hoặc có sản phẩm đã ngừng bán. Vui lòng kiểm tra lại.", "warning")
-        return redirect(url_for("shop.cart"))
-    form = CheckoutForm()
+    form = CheckoutConfirmationForm()
+    signer = URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="client-checkout")
     message = None
-    if form.validate_on_submit():
+
+    def payload(ticket):
         try:
-            identifier = place_client_order(current_user.id, cart)
+            value = signer.loads(ticket or "", max_age=3600)
+        except BadData:
+            raise InventoryError("Phiên xác nhận đơn không hợp lệ hoặc đã hết hạn. Vui lòng tải lại trang.", 422) from None
+        if not isinstance(value, dict) or value.get("actor") != current_user.id or value.get("cart") != cart:
+            raise InventoryError("Giỏ hàng hoặc tài khoản đã thay đổi. Vui lòng tải lại trang xác nhận.", 422)
+        if not re.fullmatch(r"SO-[0-9]{8}-[0-9A-F]{16}", str(value.get("code", ""))):
+            raise InventoryError("Mã xác nhận đơn không hợp lệ. Vui lòng tải lại trang.", 422)
+        return value
+
+    valid = form.validate_on_submit()
+    if request.method == "POST" and not valid:
+        message = "Thiếu mã xác nhận đơn. Vui lòng tải lại trang trước khi đặt hàng."
+    elif valid:
+        try:
+            intent = payload(form.ticket.data)
+            place_client_order(current_user.id, cart, code=intent["code"])
             session.pop("cart", None)
+            session.pop("checkout_ticket", None)
             flash("Đã nhận đơn. Nhân viên sẽ xác nhận và xử lý đơn hàng.", "success")
             return redirect(url_for("shop.orders"), code=303)
         except InventoryError as error:
             message = error.message
             if error.status == 403:
                 abort(403)
+    rows, total = _cart_rows(cart)
+    if not rows or len(rows) != len(cart):
+        flash("Giỏ hàng trống hoặc có sản phẩm đã ngừng bán. Vui lòng kiểm tra lại.", "warning")
+        return redirect(url_for("shop.cart"))
+    if request.method == "GET":
+        ticket = session.get("checkout_ticket")
+        try:
+            payload(ticket)
+        except InventoryError:
+            ticket = signer.dumps({"actor": current_user.id, "cart": cart, "code": new_code("sales")})
+        session["checkout_ticket"] = form.ticket.data = ticket
     return render_template("shop/checkout.html", rows=rows, total=total, form=form, message=message), 422 if request.method == "POST" and message else 200

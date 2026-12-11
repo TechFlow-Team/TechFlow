@@ -15,7 +15,20 @@ from app.models.base import utc_now
 from app.services.inventory_service import InventoryError
 
 blueprint = Blueprint('support', __name__)
-blueprint.register_error_handler(InventoryError, invalid)
+
+
+@blueprint.errorhandler(InventoryError)
+def invalid_support(error):
+    if request.endpoint == 'support.create':
+        db.session.rollback()
+        return new_form(error.message), error.status
+    return invalid(error)
+
+
+def new_form(message=None):
+    orders = db.session.scalars(select(SalesOrder).where((SalesOrder.created_by == current_user.id) |
+        SalesOrder.customer.has(user_id=current_user.id)).order_by(SalesOrder.id.desc()).limit(100)).all()
+    return render_template('features/support_new.html', orders=orders, message=message, values=request.form)
 
 
 def mark_seen(thread):
@@ -80,12 +93,16 @@ def inbox():
 def create():
     if request.method == 'POST':
         subject, body = text(request.form.get('subject'), 150), text(request.form.get('body'), 2000)
-        # Không có cột danh mục: gắn nhãn vào đầu tin nhắn đầu tiên (trong giới hạn 2000 ký tự).
+        # Include the category in validation; never silently discard message text.
         categories = {'Đơn hàng', 'Kỹ thuật', 'Thanh toán', 'Bảo hành', 'Khác'}
         category = (request.form.get('category') or '').strip()
         if category in categories:
             prefix = 'Danh mục: ' + category + '\n\n'
-            body = (prefix + body)[:2000]
+            maximum = 2000 - len(prefix)
+            if len(body) > maximum:
+                raise InventoryError(f'Với danh mục {category}, nội dung tối đa {maximum} ký tự. '
+                                     'Nội dung bạn nhập được giữ nguyên; vui lòng rút gọn trước khi gửi.', 422)
+            body = prefix + body
         db.session.scalar(select(User).where(User.id == current_user.id).with_for_update())
         latest = db.session.scalar(select(func.max(SupportConversation.created_at)).where(SupportConversation.user_id == current_user.id))
         if latest and latest > utc_now() - timedelta(seconds=30):
@@ -106,9 +123,7 @@ def create():
         audit(thread, 'support_open')
         db.session.commit()
         return redirect(url_for('support.detail', identifier=thread.id), code=303)
-    orders = db.session.scalars(select(SalesOrder).where((SalesOrder.created_by == current_user.id) |
-        SalesOrder.customer.has(user_id=current_user.id)).order_by(SalesOrder.id.desc()).limit(100)).all()
-    return render_template('features/support_new.html', orders=orders)
+    return new_form()
 
 
 @blueprint.route('/support/<int:identifier>', methods=['GET', 'POST'])

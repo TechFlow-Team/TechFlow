@@ -171,8 +171,19 @@ def main():
             client.get_by_role('link', name='Tiến hành thanh toán', exact=True).click()
             expect(client.locator('.cart-summary__total')).to_contain_text(total)
             client.screenshot(path=str(output / 'checkout-desktop.png'))
+            before_submit = client_context.storage_state()
+            ticket = client.locator('[name=ticket]').input_value()
+            token = client.locator('form:has([name=ticket]) [name=csrf_token]').input_value()
             client.get_by_role('button', name='Đặt hàng', exact=True).click()
             client.wait_for_url('**/account/orders')
+            order_links = client.locator('table a[href^="/account/orders/"]')
+            count = order_links.count()
+            replay = pw.request.new_context(storage_state=before_submit)
+            response = replay.post(base + '/checkout', form={'csrf_token': token, 'ticket': ticket}, max_redirects=0)
+            assert response.status == 303
+            replay.dispose()
+            client.reload()
+            assert order_links.count() == count, 'Retry created a second order'
             detail = client.locator('table a[href^="/account/orders/"]').first
             detail.click()
             expect(client.locator('h1')).to_contain_text('SO-')
@@ -201,6 +212,33 @@ def main():
             expect(client.locator('#support-feedback')).to_contain_text('10 giây')
             client.screenshot(path=str(output / 'support-feedback.png'))
         record('Staff chat, client polling and visible rate-limit feedback', support)
+
+        def support_length():
+            client.set_viewport_size({'width': 390, 'height': 844})
+            client.goto(base + '/support/new')
+            body = 'ộ' * 1990 + 'END-MARKER'
+            client.locator('#subject').fill('Kiểm tra giữ nguyên nội dung <hỗ trợ>')
+            client.locator('#category').select_option('Bảo hành')
+            client.locator('#order').select_option(str(cfg['completed_order_id']))
+            client.locator('#body').fill(body)
+            with client.expect_response(lambda r: r.request.method == 'POST' and r.url == base + '/support/new') as response:
+                client.get_by_role('button', name='Gửi yêu cầu', exact=True).click()
+            assert response.value.status == 422
+            expect(client.get_by_role('alert')).to_contain_text('Nội dung bạn nhập được giữ nguyên')
+            expect(client.locator('#body')).to_have_value(body)
+            expect(client.locator('#subject')).to_have_value('Kiểm tra giữ nguyên nội dung <hỗ trợ>')
+            expect(client.locator('#category')).to_have_value('Bảo hành')
+            expect(client.locator('#order')).to_have_value(str(cfg['completed_order_id']))
+            assert not client.evaluate('document.documentElement.scrollWidth > innerWidth + 1')
+            client.screenshot(path=str(output / 'support-length-mobile.png'), full_page=True)
+            maximum = 2000 - len('Danh mục: Bảo hành\n\n')
+            corrected = body[-maximum:]
+            client.locator('#body').fill(corrected)
+            client.get_by_role('button', name='Gửi yêu cầu', exact=True).click()
+            client.wait_for_url(lambda url: urlparse(url).path.removeprefix('/support/').isdigit())
+            expect(client.locator('.chat-bubble__body')).to_have_text('Danh mục: Bảo hành\n\n' + corrected)
+            client.set_viewport_size({'width': 1440, 'height': 1000})
+        record('Support length feedback preserves form and saves full text', support_length)
 
         def mobile_navigation():
             client.set_viewport_size({'width': 390, 'height': 844})

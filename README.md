@@ -260,6 +260,7 @@ xóa thủ công sau khi kiểm tra; ứng dụng không tự tạo/xóa bảng 
 
 ## Tài liệu nhóm
 
+- [Sửa lỗi đặt hàng trùng, upload và nội dung hỗ trợ (11/12/2026)](docs/AUDIT_FIXES_2026_12_11.md)
 - [Kiến trúc và ranh giới module](docs/ARCHITECTURE.md)
 - [Các quyết định kỹ thuật](docs/DECISIONS.md)
 - [Database và ERD](docs/DATABASE.md)
