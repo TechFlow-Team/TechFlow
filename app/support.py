@@ -1,18 +1,20 @@
-"""Private helpdesk support: 2-column UI, JSON polling, session-based unread (no DB change)."""
+"""Private helpdesk support with persisted read markers and JSON polling."""
 import re
 from datetime import timedelta
 
-from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import func, select
+from sqlalchemy.dialects.mysql import insert
 
 from app.auth.permissions import business_required, client_required, role_required
 from app.content import text, invalid
 from app.dashboard.routes import vietnam_time
 from app.extensions import db
-from app.models import AuditLog, SalesOrder, SupportConversation, SupportMessage, User
+from app.models import AuditLog, SalesOrder, SupportConversation, SupportMessage, SupportRead, User
 from app.models.base import utc_now
 from app.services.inventory_service import InventoryError
+from app.services.notifications import queue_notice
 
 blueprint = Blueprint('support', __name__)
 
@@ -32,13 +34,14 @@ def new_form(message=None):
 
 
 def mark_seen(thread):
-    """Reset khi mở ticket: lưu thời điểm đã xem vào session (không đụng DB)."""
-    seen = session.get('support_seen')
-    if not isinstance(seen, dict):
-        seen = {}
-    seen[str(thread.id)] = thread.updated_at.isoformat()
-    session['support_seen'] = seen
-    session.modified = True
+    seen_at = thread.updated_at
+    values = (current_user.id, thread.id)
+    seen = db.session.get(SupportRead, values)
+    if seen and seen.seen_at >= seen_at:
+        return
+    stmt = insert(SupportRead).values(user_id=values[0], conversation_id=values[1], seen_at=seen_at)
+    db.session.execute(stmt.on_duplicate_key_update(seen_at=func.greatest(SupportRead.seen_at, stmt.inserted.seen_at)))
+    db.session.commit()
 
 
 def scope():
@@ -62,6 +65,11 @@ def audit(thread, action):
     db.session.add(AuditLog(user_id=current_user.id, action=action, entity_type='support_conversations', entity_id=thread.id))
 
 
+def touch(thread):
+    # MySQL stores these timestamps at second precision.
+    thread.updated_at = max(utc_now(), thread.updated_at + timedelta(seconds=1))
+
+
 @blueprint.get('/support')
 @role_required('admin', 'staff', 'client')
 def inbox():
@@ -76,14 +84,10 @@ def inbox():
         query = query.where(SupportConversation.subject.contains(q, autoescape=True))
     results = db.paginate(query.order_by(SupportConversation.updated_at.desc(), SupportConversation.id.desc()),
                           per_page=20, max_per_page=20, error_out=False)
-    seen = session.get('support_seen', {})
-    if not isinstance(seen, dict):
-        seen = {}
-    unread_ids = set()
-    for item in results.items:
-        key = str(item.id)
-        if key not in seen or (item.updated_at and item.updated_at.isoformat() > seen[key]):
-            unread_ids.add(item.id)
+    seen = dict(db.session.execute(select(SupportRead.conversation_id, SupportRead.seen_at)
+                .where(SupportRead.user_id == current_user.id,
+                       SupportRead.conversation_id.in_([item.id for item in results.items]))).all())
+    unread_ids = {item.id for item in results.items if item.id not in seen or item.updated_at > seen[item.id]}
     return render_template('features/support_inbox.html', results=results, active_page='support',
                            unread_ids=unread_ids, q=q)
 
@@ -142,8 +146,11 @@ def detail(identifier):
         if latest and latest > utc_now() - timedelta(seconds=10):
             raise InventoryError('Vui lòng chờ 10 giây trước khi gửi tiếp.', 429)
         db.session.add(SupportMessage(conversation_id=thread.id, user_id=current_user.id, body=body))
-        thread.updated_at = utc_now()
+        touch(thread)
         audit(thread, 'support_reply')
+        if current_user.id != thread.user_id:
+            queue_notice(db.session, thread.user_id, 'TechFlow đã phản hồi yêu cầu hỗ trợ',
+                         'Đăng nhập TechFlow để đọc phản hồi.', path=f'/support/{thread.id}')
         db.session.commit()
         return redirect(url_for('support.detail', identifier=thread.id), code=303)
     thread = load(identifier)
@@ -185,7 +192,7 @@ def resolve(identifier):
     """Khách tự đóng/mở lại yêu cầu của chính mình (closed ↔ new). Không đụng support.manage."""
     thread = load(identifier, lock=True)
     thread.status = 'new' if thread.status == 'closed' else 'closed'
-    thread.updated_at = utc_now()
+    touch(thread)
     audit(thread, 'support_client_resolve')
     db.session.commit()
     return redirect(url_for('support.detail', identifier=thread.id), code=303)
@@ -218,6 +225,7 @@ def manage(identifier):
         thread.status = 'closed' if action == 'close' else 'processing'
     else:
         abort(422)
+    touch(thread)
     audit(thread, 'support_' + action)
     db.session.commit()
     flash('Đã cập nhật hội thoại.', 'success')

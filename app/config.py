@@ -1,5 +1,6 @@
 """Environment configuration; values are read when the factory is called."""
 import os
+from urllib.parse import urlsplit
 from pathlib import Path
 from datetime import timedelta
 
@@ -44,6 +45,12 @@ def load_config() -> dict:
     log_level = os.getenv("LOG_LEVEL", "INFO").upper()
     if log_level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
         raise ValueError("LOG_LEVEL không hợp lệ.")
+    public_base = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
+    if public_base:
+        url = urlsplit(public_base)
+        if (not url.hostname or url.username or url.password or url.path or url.query or url.fragment
+                or url.scheme not in ({"https"} if environment == "production" else {"https", "http"})):
+            raise ValueError("PUBLIC_BASE_URL phải là địa chỉ gốc của TechFlow; production yêu cầu HTTPS.")
     return {
         "APP_ENV": environment,
         "SECRET_KEY": secret,
@@ -68,5 +75,11 @@ def load_config() -> dict:
         "PERMANENT_SESSION_LIFETIME": timedelta(hours=8),
         "LOGIN_MAX_FAILURES": 5,
         "LOGIN_WINDOW_MINUTES": 15,
+        "PUBLIC_BASE_URL": public_base,
+        "SMTP_HOST": os.getenv("SMTP_HOST", ""),
+        "SMTP_PORT": int(os.getenv("SMTP_PORT", "587")),
+        "SMTP_FROM": os.getenv("SMTP_FROM", ""),
+        "SMTP_USER": os.getenv("SMTP_USER", ""),
+        "SMTP_PASSWORD": os.getenv("SMTP_PASSWORD", ""),
         "LOG_LEVEL": log_level,
     }

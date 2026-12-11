@@ -121,6 +121,9 @@
 
   scrollToBottom();
   if (!stopped) {
-    timer = setInterval(function () { if (!stopped) poll(); }, 5000);
+    timer = setInterval(function () { if (!stopped && !document.hidden) poll(); }, 5000);
+    document.addEventListener("visibilitychange", function () {
+      if (!stopped && !document.hidden) poll();
+    });
   }
 })();

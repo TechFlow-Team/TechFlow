@@ -8,9 +8,18 @@ from app.services.health_service import check_database
 from app.extensions import db
 from app.services.account_service import create_admin
 from app.services.seed_service import seed_demo
+from app.services.notifications import deliver_notices, mail_enabled
 
 
 def register_commands(app: Flask) -> None:
+    @app.cli.command("send-notifications")
+    @click.option("--limit", type=click.IntRange(1, 100), default=30)
+    def send_notifications_command(limit):
+        """Send queued messages through configured SMTP."""
+        if not mail_enabled():
+            raise click.ClickException("Thiếu cấu hình email TechFlow.")
+        click.echo(f"Đã gửi {deliver_notices(limit)} thông báo.")
+
     @app.cli.command("check-db")
     def check_db_command():
         """Check database connectivity without printing connection details."""

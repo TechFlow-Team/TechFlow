@@ -7,6 +7,9 @@
 <section class="ws-panel mb-3"><h2>Tiến độ giao hàng: {{ fulfillment_labels.get(record.fulfillment_status, record.fulfillment_status) }}</h2>
 {% set order = record %}{% include 'shop/order_history.html' %}
 <form class="d-flex gap-2 mb-2" method="post" action="{{ url_for('sales.act', record_id=record.id, action='note') }}">{{ form.hidden_tag() }}<input class="form-control" name="note" maxlength="1000" aria-label="Ghi chú cho khách hàng" placeholder="Ghi chú hiển thị cho khách hàng" required><button class="btn btn-outline-primary">Thêm ghi chú</button></form>
+{% if record.carrier or record.status == 'draft' and record.fulfillment_status in ['confirmed', 'shipping'] %}
+{% include 'features/delivery_form.html' %}
+{% endif %}
 {% if record.status == 'draft' %}
 {% for action,label in [('confirm','Xác nhận đơn'), ('ship','Bắt đầu giao'), ('reject','Từ chối đơn')] %}
 {% if (action == 'confirm' and record.fulfillment_status == 'waiting') or (action == 'ship' and record.fulfillment_status == 'confirmed') or (action == 'reject' and record.fulfillment_status in ['waiting','confirmed']) %}

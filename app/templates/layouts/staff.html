@@ -12,20 +12,22 @@
   {% if current_user.has_permission('reports') %}{{ nav.link(url_for('operations.reports'), 'bi-bar-chart', 'Báo cáo kinh doanh', page == 'reports') }}{% endif %}
   {{ nav.link(url_for('dashboard.staff'), 'bi-grid-1x2', 'Tổng quan', active_page == 'dashboard') }}
   {% if current_user.has_permission('orders') %}
-  <details class="ws-nav-group {{ 'is-active' if page in ['sales','customers'] }}" data-nav-group="orders" {% if page in ['sales','customers'] %}open{% endif %}>
+  <details class="ws-nav-group {{ 'is-active' if page in ['sales','customers','returns'] }}" data-nav-group="orders" {% if page in ['sales','customers','returns'] %}open{% endif %}>
     <summary class="ws-nav-link" aria-label="Đơn hàng"><i class="bi bi-cart3" aria-hidden="true"></i><span>Đơn hàng</span><i class="bi bi-chevron-down ws-group-chevron" aria-hidden="true"></i></summary>
     <div class="ws-submenu">
     {{ nav.link(url_for('sales.create'), 'bi-plus-circle', 'Tạo đơn bán', request.endpoint == 'sales.create') }}
     {{ nav.link(url_for('sales.index'), 'bi-receipt', 'Danh sách đơn bán', page == 'sales' and request.endpoint != 'sales.create') }}
+    {{ nav.link(url_for('fulfillment.returns'), 'bi-arrow-return-left', 'Trả hàng', page == 'returns') }}
     {{ nav.link(url_for('customers.index'), 'bi-people', 'Khách hàng', page == 'customers') }}
     </div>
   </details>
   {% endif %}
   {% if current_user.has_permission('inventory') %}
-  <details class="ws-nav-group {{ 'is-active' if page in ['products','categories','businesses','purchases','inventory'] }}" data-nav-group="inventory" {% if page in ['products','categories','businesses','purchases','inventory'] %}open{% endif %}>
+  <details class="ws-nav-group {{ 'is-active' if page in ['products','categories','businesses','purchases','inventory','stock_counts'] }}" data-nav-group="inventory" {% if page in ['products','categories','businesses','purchases','inventory','stock_counts'] %}open{% endif %}>
     <summary class="ws-nav-link" aria-label="Kho hàng"><i class="bi bi-box-seam" aria-hidden="true"></i><span>Kho hàng</span><i class="bi bi-chevron-down ws-group-chevron" aria-hidden="true"></i></summary>
     <div class="ws-submenu">
     {{ nav.link(url_for('products.index'), 'bi-box-seam', 'Sản phẩm', page == 'products') }}
+    {{ nav.link(url_for('fulfillment.stock_counts'), 'bi-clipboard-check', 'Kiểm kê kho', page == 'stock_counts') }}
     {{ nav.link(url_for('categories.index'), 'bi-tags', 'Danh mục sản phẩm', page == 'categories') }}
     {{ nav.link(url_for('businesses.index'), 'bi-buildings', 'Nhà cung cấp', page == 'businesses') }}
     {% if current_user.role == 'admin' %}{{ nav.link(url_for('purchases.index'), 'bi-box-arrow-in-down', 'Nhập hàng', page == 'purchases') }}{% endif %}

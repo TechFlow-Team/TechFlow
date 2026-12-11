@@ -57,7 +57,7 @@ def lock_products(session, ids):
 
 def change_stock(session, product, delta, kind, reference_type, reference_id, actor_id, reason=None):
     resulting = product.stock_quantity + delta
-    if resulting < 0:
+    if resulting < (product.reserved_quantity or 0):
         raise InventoryError(f'Sản phẩm {product.sku} không đủ tồn kho để thực hiện thao tác.')
     if resulting > MAX_STOCK:
         raise InventoryError('Tồn kho vượt giới hạn lưu trữ.')

@@ -19,7 +19,7 @@ def query_dashboard(connection: Connection, role: str) -> dict:
     if role not in {"admin", "staff"}:
         raise PermissionError("Dashboard role is not permitted")
     active = Product.is_active.is_(True)
-    low = and_(active, Product.stock_quantity <= Product.reorder_level)
+    low = and_(active, Product.available_quantity <= Product.reorder_level)
     aggregates = [func.count(case((active, 1))).label("products"),
                   func.count(case((low, 1))).label("low_stock")]
     if role == "admin":
@@ -46,11 +46,11 @@ def query_dashboard(connection: Connection, role: str) -> dict:
     remainder = totals["products"] - sum(row["count"] for row in groups)
     if remainder:
         groups.append(dict(id=None, name="Danh mục khác", is_active=True, count=remainder))
-    columns = [Product.id, Product.sku, Product.name, Product.stock_quantity,
+    columns = [Product.id, Product.sku, Product.name, Product.available_quantity.label('stock_quantity'),
                Product.reorder_level, Product.is_active, Category.name.label("category")]
     low_stock = [dict(row) for row in connection.execute(
         select(*columns).join(Category, Product.category_id == Category.id)
-        .where(low).order_by(Product.stock_quantity, Product.name, Product.id).limit(LOW_STOCK_LIMIT)
+        .where(low).order_by(Product.available_quantity, Product.name, Product.id).limit(LOW_STOCK_LIMIT)
     ).mappings()]
     # Catalog permissions currently allow both roles to view inactive records.
     recent = [dict(row) for row in connection.execute(

@@ -15,12 +15,12 @@
           <a class="cart-row__name" href="{{ url_for('shop.product_detail', product_id=product.id) }}">{{ product.name }}</a>
           <p class="cart-row__sku">SKU: {{ product.sku }}</p>
           <p class="cart-row__unit">Đơn giá: {{ product.selling_price|vnd }}</p>
-          <p class="cart-row__warn" data-cart-warn{% if not (product.stock_quantity and quantity >= product.stock_quantity) %} hidden{% endif %}>{% if product.stock_quantity and quantity >= product.stock_quantity %}Đã đạt tối đa tồn kho ({{ product.stock_quantity }}).{% endif %}</p>
+          <p class="cart-row__warn" data-cart-warn{% if not (product.available_quantity and quantity >= product.available_quantity) %} hidden{% endif %}>{% if product.available_quantity and quantity >= product.available_quantity %}Đã đạt tối đa tồn kho ({{ product.available_quantity }}).{% endif %}</p>
         </div>
         <div class="cart-row__qty">
           <div class="qty-stepper" data-qty>
             <button type="button" class="qty-stepper__btn" data-qty-dec aria-label="Giảm số lượng">−</button>
-            <input class="qty-stepper__input" type="text" inputmode="numeric" value="{{ quantity }}" data-qty-input data-product-id="{{ product.id }}" data-stock="{{ product.stock_quantity }}" aria-label="Số lượng {{ product.name }}">
+            <input class="qty-stepper__input" type="text" inputmode="numeric" value="{{ quantity }}" data-qty-input data-product-id="{{ product.id }}" data-stock="{{ product.available_quantity }}" aria-label="Số lượng {{ product.name }}">
             <button type="button" class="qty-stepper__btn" data-qty-inc aria-label="Tăng số lượng">+</button>
           </div>
         </div>

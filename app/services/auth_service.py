@@ -43,7 +43,7 @@ def authenticate(identity: str, password: str, ip_address: str | None) -> tuple[
                 return None, True
             # Refresh account state after acquiring the shared lock.
             if user is not None:
-                db.session.refresh(user)
+                db.session.refresh(user, with_for_update=True)
             verified = check_password_hash(user.password_hash if user else DUMMY_HASH, password)
             if user is None or not user.is_active or not verified or user.role not in {"admin", "staff", "client"}:
                 db.session.add(AuditLog(action="login_failed", entity_type="auth_attempt",
@@ -51,6 +51,7 @@ def authenticate(identity: str, password: str, ip_address: str | None) -> tuple[
                 db.session.commit()
                 return None, False
             user.last_login_at = utc_now()
+            user.authenticated_version = user.session_version
             db.session.add(AuditLog(user_id=user.id, action="login_success", entity_type="user",
                                     entity_id=user.id, ip_address=ip_address))
             db.session.commit()

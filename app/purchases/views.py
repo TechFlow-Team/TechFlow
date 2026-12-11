@@ -110,7 +110,8 @@ def build_transaction_blueprint(kind):
         if q:
             query = query.where(or_(Product.sku.contains(q, autoescape=True), Product.name.contains(q, autoescape=True)))
         rows = db.session.scalars(query.order_by(Product.name,Product.id).limit(50)).all()
-        return jsonify([dict(id=p.id, label=p.sku+' · '+p.name, stock=p.stock_quantity,
+        return jsonify([dict(id=p.id, label=p.sku+' · '+p.name,
+                            stock=p.stock_quantity if kind == 'purchases' else p.available_quantity,
             price=str(p.purchase_price if kind == 'purchases' else p.selling_price)) for p in rows])
 
     @blueprint.route('/new', methods=['GET','POST'])
@@ -177,7 +178,9 @@ def build_transaction_blueprint(kind):
                     duplicate_customer_id = error.customer_id
         elif request.method == 'POST':
             message, status_code = 'Thông tin chưa hợp lệ. Vui lòng kiểm tra các trường.', 422
-        prices = {str(p.id):dict(price=str(p.purchase_price if kind == 'purchases' else p.selling_price),stock=p.stock_quantity) for p in products}
+        prices = {str(p.id): dict(price=str(p.purchase_price if kind == 'purchases' else p.selling_price),
+                                 stock=p.stock_quantity if kind == 'purchases' else p.available_quantity)
+                  for p in products}
         customer_options = {str(c.id):dict(id=c.id,name=c.name,phone=c.phone,email=c.email or '',address=c.address or '',
             history_url=url_for('customers.detail',customer_id=c.id)) for c in customers}
         return render_template('transactions/form.html', **context(form=form, message=message, prices=prices,customer_options=customer_options,duplicate_customer_id=duplicate_customer_id)), status_code

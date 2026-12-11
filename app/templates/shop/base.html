@@ -60,7 +60,9 @@
     {% include 'components/flash.html' %}
     {% block content %}{% endblock %}
   </main>
+  {% if request.endpoint in ['shop.index', 'shop.product_detail', 'engagement.compare', 'engagement.favorites'] %}
   {% include 'shop/_compare_bar.html' %}
+  {% endif %}
   <footer class="store-footer"><div class="footer-grid"><div><a class="tf-brand" href="{{ url_for('shop.index') }}"><span class="brand-icon"><i class="bi bi-stack" aria-hidden="true"></i></span><span>TechFlow</span></a><p>Thiết bị phù hợp cho những ý tưởng lớn.<br>Chọn công nghệ theo cách của bạn.</p></div><nav aria-label="Khám phá TechFlow"><h2>Khám phá</h2><a href="{{ url_for('shop.index') }}">Tất cả sản phẩm</a><a href="{{ url_for('engagement.compare') }}">So sánh sản phẩm</a><a href="{{ url_for('content.blog') }}">Góc công nghệ</a></nav><nav aria-label="Đồng hành cùng bạn"><h2>Đồng hành cùng bạn</h2><a href="{{ url_for('shop.orders') }}">Theo dõi đơn hàng</a><a href="{{ url_for('engagement.warranties') }}">Tra cứu bảo hành</a><a href="{{ url_for('support.inbox') }}">Hộp thư hỗ trợ</a></nav></div><div class="footer-bottom"><span>© 2026 TechFlow. Công nghệ cho mỗi ngày.</span><span>Mua sắm dễ dàng, theo dõi đơn hàng rõ ràng.</span></div></footer>
   {% block extra_js %}{% endblock %}
 {% endblock %}

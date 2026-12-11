@@ -10,19 +10,10 @@ permissions:
 
 jobs:
   tests:
-    name: Isolated Flask tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Validate production Compose configurations
-        run: |
-          docker compose --env-file .env.production.example -f docker-compose.prod.yml config --quiet
-          docker compose --env-file .env.production.example -f docker-compose.prod.yml -f docker-compose.bootstrap.yml config --quiet
-      - name: Run tests in the isolated Docker runner
-        run: docker compose -f docker-compose.test.yml run --build --rm tests
+    uses: ./.github/workflows/ci.yml
   deploy:
     # Enable only after AWS resources, DNS, HTTPS, and GitHub variables are ready.
-    if: vars.AWS_DEPLOY_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ENABLED == 'true'
     needs: tests
     environment: production
     concurrency:
@@ -81,8 +72,10 @@ jobs:
           docker logout "$REGISTRY"
           docker compose --env-file /etc/techflow/app.env -f docker-compose.prod.yml run --rm web flask --app wsgi db upgrade
           docker compose --env-file /etc/techflow/app.env -f docker-compose.prod.yml up -d --remove-orphans
+          docker compose --env-file /etc/techflow/app.env -f docker-compose.prod.yml restart nginx
           for attempt in \$(seq 1 60); do
-            if curl --insecure --fail --silent --show-error https://localhost/health; then
+            if curl --insecure --fail --silent --show-error https://localhost/ready &&
+               curl --insecure --fail --silent --show-error --output /dev/null https://localhost/shop; then
               exit 0
             fi
             sleep 5

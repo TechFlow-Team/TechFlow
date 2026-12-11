@@ -5,9 +5,17 @@
   {% include 'shop/_account_sidebar.html' %}
   <div class="account-content">
 <section class="panel"><span class="eyebrow">TÀI KHOẢN KHÁCH HÀNG</span><h1>Đơn hàng của tôi</h1>
+<form method="get" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+  <div><label for="order-status">Trạng thái</label><select class="form-select" id="order-status" name="status">
+    <option value="">Tất cả</option>
+    {% for key, label in fulfillment_labels.items() %}<option value="{{ key }}"{% if key == state %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select></div>
+  <button class="btn btn-outline-primary">Lọc</button>
+</form>
 <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Mã đơn</th><th>Ngày đặt</th><th>Tổng tiền</th><th>Trạng thái</th></tr></thead><tbody>
 {% for order in orders %}<tr><td><a href="{{ url_for('shop.order_detail', order_id=order.id) }}">{{ order.order_code }}</a></td><td>{{ order.order_date|vietnam_time }}</td><td>{{ order.total_amount|vnd }}</td><td><span class="order-status order-status--{{ order.fulfillment_status }}">{{ fulfillment_labels.get(order.fulfillment_status, order.fulfillment_status) }}</span></td></tr>{% else %}<tr><td colspan="4">Bạn chưa có đơn hàng.</td></tr>{% endfor %}
-</tbody></table></div><a class="btn btn-primary" href="{{ url_for('shop.index') }}">Tiếp tục mua sắm</a></section>
+</tbody></table></div>{% include 'features/_pages.html' %}
+<a class="btn btn-primary mt-3" href="{{ url_for('shop.index') }}">Tiếp tục mua sắm</a></section>
   </div>
 </div>
 {% endblock %}

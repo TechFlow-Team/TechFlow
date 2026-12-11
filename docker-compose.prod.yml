@@ -2,7 +2,7 @@ name: techflow
 services:
   web:
     image: ${APP_IMAGE:?Set APP_IMAGE to an ECR image}
-    environment:
+    environment: &web_environment
       APP_ENV: production
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in the production env file}
       MYSQL_DATABASE: ${MYSQL_DATABASE:?Set MYSQL_DATABASE in the production env file}
@@ -16,6 +16,12 @@ services:
       UPLOAD_STORAGE: ${UPLOAD_STORAGE:-s3}
       S3_BUCKET: ${S3_BUCKET:-}
       AWS_REGION: ${AWS_REGION:-ap-southeast-2}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
     expose:
       - "8000"
     networks: [application]
@@ -26,6 +32,15 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+  notifications:
+    profiles: [notifications]
+    image: ${APP_IMAGE:?Set APP_IMAGE to an ECR image}
+    environment: *web_environment
+    networks: [application]
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    command: ["sh", "-c", "while true; do flask --app wsgi send-notifications --limit 30; sleep 60; done"]
   nginx:
     image: nginx:1.28.0-alpine
     ports:

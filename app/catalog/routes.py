@@ -132,12 +132,15 @@ def build_blueprint(resource, prefix):
     def delete(record_id):
         record = db.get_or_404(resource.model, record_id)
         old_image = record.image_url if isinstance(record, Product) else None
+        gallery = list(record.gallery or []) if isinstance(record, Product) else []
         try:
             persist(resource, record, delete=True)
         except CatalogError as error:
             return render_template("catalog/detail.html", **context(record=record, form=form_for(record), linked=None, receipts=None, message=error.message)), error.status
         if old_image:
             delete_product_image(old_image)
+        for photo in gallery:
+            delete_product_image(photo)
         flash(f"Xóa {resource.singular} thành công.", "success")
         return redirect(url_for(f"{resource.key}.index"), code=303)
 

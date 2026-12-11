@@ -482,13 +482,6 @@ Bốn ảnh minh chứng đã version của các giai đoạn trước được 
 Đã xem trực tiếp cả 4 ảnh mới; số liệu và liên hệ trong ảnh là fixture test,
 không phải dữ liệu cửa hàng. Bảng sản phẩm trên mobile cuộn ngang trong card.
 
-| Nội dung | Ảnh |
-| --- | --- |
-| Phiếu nhập completed, desktop Admin | [Xem](screenshots/prestage7-admin-desktop-purchase.png) |
-| Đơn bán completed, mobile Staff | [Xem](screenshots/prestage7-staff-mobile-sale.png) |
-| Bảo hành từ chối và trả khách, desktop Admin | [Xem](screenshots/prestage7-admin-desktop-warranty-rejected.png) |
-| Bảo hành hoàn thành và trả khách, mobile Staff | [Xem](screenshots/prestage7-staff-mobile-warranty-returned.png) |
-
 ### Giới hạn
 
 Đơn cũ thiếu timestamp/audit không có đủ thời điểm để tái hiện lịch sử. Không

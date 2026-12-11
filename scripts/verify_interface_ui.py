@@ -78,6 +78,14 @@ def main():
                               '/business/moderation', '/support', f'/support/{cfg["thread_id"]}']
                     if role == 'admin':
                         routes.append('/admin/staff')
+                if role == 'guest':
+                    routes.append('/forgot-password')
+                else:
+                    routes.append('/account/password')
+                if role in ('admin', 'staff'):
+                    routes.extend(['/business/returns', '/business/stock-counts', '/business/reports/stock',
+                                   f'/business/products/{cfg["product_id"]}/details',
+                                   f'/business/categories/{cfg["category_id"]}/attributes'])
                 for index, route in enumerate(routes):
                     errors = []
                     def error_handler(error): errors.append(str(error))
@@ -216,6 +224,7 @@ def main():
         def support_length():
             client.set_viewport_size({'width': 390, 'height': 844})
             client.goto(base + '/support/new')
+            assert not client.locator('#compare-bar').count(), 'The comparison tray must not cover the support form'
             body = 'ộ' * 1990 + 'END-MARKER'
             client.locator('#subject').fill('Kiểm tra giữ nguyên nội dung <hỗ trợ>')
             client.locator('#category').select_option('Bảo hành')

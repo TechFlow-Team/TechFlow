@@ -60,7 +60,7 @@ def place_client_order(user_id: int, cart: dict, *, code: str | None = None) -> 
                 if not product or not product.is_active:
                     raise InventoryError("Một sản phẩm trong giỏ không còn được bán.", 422)
                 qty = quantities[product_id]
-                if qty > product.stock_quantity:
+                if qty > product.available_quantity:
                     raise InventoryError(f"Sản phẩm {product.name} không đủ tồn kho.", 422)
                 unit = money(product.selling_price)
                 line_total = money(unit * qty)

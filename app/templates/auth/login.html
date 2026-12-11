@@ -38,6 +38,7 @@
         </div>
         <p class="secure-note"><i class="bi bi-shield-lock" aria-hidden="true"></i> Chỉ dành cho tài khoản được cấp quyền.</p>
         <button class="btn btn-primary btn-login w-100" type="submit"><span data-submit-label>Đăng nhập <i class="bi bi-arrow-right" aria-hidden="true"></i></span><span class="d-none" data-submit-loading><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang đăng nhập…</span></button>
+        <a class="d-inline-block mt-3" href="{{ url_for('auth.forgot_password') }}">Quên mật khẩu?</a>
         <div class="visually-hidden" data-loading-announcement role="status" aria-live="polite"></div>
       </form>
       <div class="login-help"><i class="bi bi-info-circle" aria-hidden="true"></i><p>Khách hàng mới? <a href="{{ url_for('shop.register') }}">Tạo tài khoản mua hàng</a><br><span>Nhân viên cần hỗ trợ vui lòng liên hệ quản trị viên.</span></p></div>
