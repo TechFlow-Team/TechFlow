@@ -20,7 +20,7 @@ from app.models import (
 def test_migrated_schema_matches_models(mysql_app):
     inspector = inspect(db.engine)
     assert set(db.metadata.tables).issubset(inspector.get_table_names())
-    assert len(db.metadata.tables) == 29
+    assert len(db.metadata.tables) == 30
     for name, table in db.metadata.tables.items():
         assert len(inspector.get_foreign_keys(name)) == len(table.foreign_key_constraints)
     with db.engine.connect() as connection:

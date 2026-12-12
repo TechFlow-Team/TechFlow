@@ -14,6 +14,7 @@ from app.models import Category, Customer, Favorite, Product, ReturnRequest, Sal
 from app.services.client_order_service import cancel_client_order, place_client_order
 from app.services.customer_service import normalize_registered_profile
 from app.services.inventory_service import InventoryError
+from app.services.payment_service import build_sepay_qr_url
 from app.services.transaction_service import new_code
 from app.shop.forms import CheckoutConfirmationForm, CheckoutForm, ProfileForm, RegisterForm
 
@@ -367,7 +368,30 @@ def order_detail(order_id):
         abort(404)
     returns = db.session.scalars(select(ReturnRequest).where(ReturnRequest.order_id == order_id)
                                  .order_by(ReturnRequest.id.desc()).limit(20)).all()
-    return render_template("shop/order_detail.html", order=order, form=CheckoutForm(), returns=returns)
+    sepay_qr_url = (build_sepay_qr_url(order, current_app.config)
+                    if order.payment_method == "sepay" and order.payment_status == "pending" else None)
+    return render_template(
+        "shop/order_detail.html", order=order, form=CheckoutForm(), returns=returns,
+        sepay_qr_url=sepay_qr_url,
+        sepay_bank_code=current_app.config.get("SEPAY_BANK_CODE", ""),
+        sepay_account_number=current_app.config.get("SEPAY_ACCOUNT_NUMBER", ""),
+        sepay_account_name=current_app.config.get("SEPAY_ACCOUNT_NAME", ""),
+    )
+
+
+@blueprint.get("/account/orders/<int:order_id>/payment-status")
+@client_required
+def order_payment_status(order_id):
+    order = db.session.scalar(select(SalesOrder).where(
+        SalesOrder.id == order_id, SalesOrder.created_by == current_user.id))
+    if not order:
+        abort(404)
+    return jsonify({
+        "payment_method": order.payment_method,
+        "payment_status": order.payment_status,
+        "fulfillment_status": order.fulfillment_status,
+        "paid_amount": int(order.paid_amount or 0),
+    })
 
 
 @blueprint.post("/account/orders/<int:order_id>/cancel")
@@ -439,7 +463,11 @@ def profile():
 @client_required
 def checkout():
     cart = _cart()
+    sepay_enabled = current_app.config.get("SEPAY_ENABLED", False)
     form = CheckoutConfirmationForm()
+    if not sepay_enabled:
+        form.payment_method.choices = [("cod", "Thanh toán khi nhận hàng (COD)")]
+        form.payment_method.data = "cod" if request.method == "GET" else form.payment_method.data
     signer = URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="client-checkout")
     message = None
 
@@ -456,13 +484,23 @@ def checkout():
 
     valid = form.validate_on_submit()
     if request.method == "POST" and not valid:
-        message = "Thiếu mã xác nhận đơn. Vui lòng tải lại trang trước khi đặt hàng."
+        message = "Thiếu mã xác nhận đơn hoặc phương thức thanh toán không hợp lệ. Vui lòng tải lại trang trước khi đặt hàng."
     elif valid:
         try:
             intent = payload(form.ticket.data)
-            place_client_order(current_user.id, cart, code=intent["code"])
+            payment_method = form.payment_method.data
+            if payment_method == "sepay" and not sepay_enabled:
+                raise InventoryError("Thanh toán SePay hiện chưa được bật.", 422)
+            order_id = place_client_order(
+                current_user.id, cart, code=intent["code"],
+                payment_method=payment_method,
+                payment_window_minutes=current_app.config.get("SEPAY_PAYMENT_WINDOW_MINUTES", 30),
+            )
             session.pop("cart", None)
             session.pop("checkout_ticket", None)
+            if payment_method == "sepay":
+                flash("Đã tạo đơn hàng. Vui lòng quét mã VietQR để hoàn tất thanh toán.", "info")
+                return redirect(url_for("shop.order_detail", order_id=order_id), code=303)
             flash("Đã nhận đơn. Nhân viên sẽ xác nhận và xử lý đơn hàng.", "success")
             return redirect(url_for("shop.orders"), code=303)
         except InventoryError as error:
@@ -480,4 +518,4 @@ def checkout():
         except InventoryError:
             ticket = signer.dumps({"actor": current_user.id, "cart": cart, "code": new_code("sales")})
         session["checkout_ticket"] = form.ticket.data = ticket
-    return render_template("shop/checkout.html", rows=rows, total=total, form=form, message=message), 422 if request.method == "POST" and message else 200
+    return render_template("shop/checkout.html", rows=rows, total=total, form=form, message=message, sepay_enabled=sepay_enabled), 422 if request.method == "POST" and message else 200

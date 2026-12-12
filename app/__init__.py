@@ -75,6 +75,8 @@ def create_app() -> Flask:
     app.register_blueprint(fulfillment_blueprint)
     from app.product_details import blueprint as product_details_blueprint
     app.register_blueprint(product_details_blueprint)
+    from app.payments import blueprint as payments_blueprint
+    app.register_blueprint(payments_blueprint)
     from app.setup import blueprint as setup_blueprint
     app.register_blueprint(setup_blueprint)
 
@@ -95,7 +97,11 @@ def create_app() -> Flask:
                 'post_labels': {'draft': 'Nháp', 'published': 'Đã đăng', 'hidden': 'Ẩn'},
                 'contribution_labels': {'pending': 'Chờ duyệt', 'visible': 'Hiển thị', 'hidden': 'Ẩn', 'deleted': 'Đã xóa'},
                 'fulfillment_labels': {'waiting': 'Chờ xác nhận', 'confirmed': 'Đã xác nhận',
-                'shipping': 'Đang giao', 'completed': 'Hoàn tất', 'cancelled': 'Đã hủy', 'rejected': 'Bị từ chối'}}
+                'shipping': 'Đang giao', 'completed': 'Hoàn tất', 'cancelled': 'Đã hủy', 'rejected': 'Bị từ chối'},
+                'payment_method_labels': {'cod': 'Thanh toán khi nhận hàng (COD)', 'sepay': 'Chuyển khoản VietQR (SePay)'},
+                'payment_status_labels': {'unpaid': 'Chưa thanh toán', 'pending': 'Chờ chuyển khoản',
+                                          'paid': 'Đã thanh toán', 'expired': 'Hết hạn thanh toán',
+                                          'refund_pending': 'Chờ hoàn tiền', 'refunded': 'Đã hoàn tiền'}}
 
     register_commands(app)
     register_error_handlers(app)

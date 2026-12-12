@@ -8,6 +8,7 @@ from app.models.category import Category
 from app.models.product import Product
 from app.models.purchase import PurchaseReceipt, PurchaseReceiptItem
 from app.models.sale import SalesOrder, SalesOrderItem
+from app.models.payment import PaymentTransaction
 from app.models.stock_movement import StockMovement
 from app.models.audit_log import AuditLog
 from app.models.customer import Customer
@@ -17,7 +18,7 @@ from app.models.setup import SavedSetup, SavedSetupItem
 
 __all__ = [
     "User", "Business", "Category", "Product", "PurchaseReceipt",
-    "PurchaseReceiptItem", "SalesOrder", "SalesOrderItem", "StockMovement", "AuditLog", "Customer",
+    "PurchaseReceiptItem", "SalesOrder", "SalesOrderItem", "PaymentTransaction", "StockMovement", "AuditLog", "Customer",
     "WarrantyCoverage", "WarrantyDevice", "WarrantyTicket", "WarrantyEvent",
     "OrderEvent", "BlogPost", "BlogComment", "ProductReview", "Favorite", "SupportConversation", "SupportMessage",
     "EmailNotice", "ReturnRequest", "StockCount", "SupportRead", "SavedSetup", "SavedSetupItem",

@@ -9,6 +9,9 @@ class SalesOrder(Record, Timestamps, db.Model):
     __table_args__ = (
         db.CheckConstraint("status IN ('draft', 'completed', 'cancelled')", name="valid_status"),
         db.CheckConstraint("total_amount >= 0", name="total_nonnegative"),
+        db.CheckConstraint("payment_method IN ('cod', 'sepay')", name="valid_payment_method"),
+        db.CheckConstraint("payment_status IN ('unpaid', 'pending', 'paid', 'expired', 'refund_pending', 'refunded')", name="valid_payment_status"),
+        db.CheckConstraint("paid_amount >= 0", name="paid_amount_nonnegative"),
         db.Index('ix_sales_orders_customer_status_date', 'customer_id', 'status', 'order_date'),
         db.Index('ix_sales_orders_status_completed_at', 'status', 'completed_at'),
         db.Index('ix_sales_orders_creator_order_date', 'created_by', 'order_date'),
@@ -32,9 +35,16 @@ class SalesOrder(Record, Timestamps, db.Model):
     carrier = db.Column(db.String(80))
     tracking_number = db.Column(db.String(100))
     estimated_delivery = db.Column(db.Date)
+    payment_method = db.Column(db.String(20), nullable=False, default='cod', server_default='cod')
+    payment_status = db.Column(db.String(20), nullable=False, default='unpaid', server_default='unpaid', index=True)
+    payment_code = db.Column(db.String(32), unique=True)
+    paid_amount = db.Column(db.Numeric(14, 2), nullable=False, default=0, server_default='0')
+    paid_at = db.Column(db.DateTime)
+    payment_expires_at = db.Column(db.DateTime)
     events = db.relationship('OrderEvent', order_by='OrderEvent.id', passive_deletes='all')
     creator = db.relationship("User", back_populates="sales_orders")
     items = db.relationship("SalesOrderItem", back_populates="order", passive_deletes="all")
+    payment_transactions = db.relationship("PaymentTransaction", back_populates="order", order_by="PaymentTransaction.id.desc()", passive_deletes="all")
 
 
 class SalesOrderItem(Record, db.Model):
