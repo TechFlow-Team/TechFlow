@@ -4,9 +4,9 @@
 <div class="account-layout">
   {% include 'shop/_account_sidebar.html' %}
   <div class="account-content">
-<section class="panel"><span class="eyebrow">TÀI KHOẢN KHÁCH HÀNG</span><h1>Đơn hàng của tôi</h1>
+<section class="panel"><span class="store-eyebrow">TÀI KHOẢN KHÁCH HÀNG</span><h1>Đơn hàng của tôi</h1>
 <form method="get" class="d-flex flex-wrap align-items-end gap-2 mb-3">
-  <div><label for="order-status">Trạng thái</label><select class="form-select" id="order-status" name="status">
+  <div><label class="form-label" for="order-status">Trạng thái</label><select class="form-select" id="order-status" name="status">
     <option value="">Tất cả</option>
     {% for key, label in fulfillment_labels.items() %}<option value="{{ key }}"{% if key == state %} selected{% endif %}>{{ label }}</option>{% endfor %}
   </select></div>

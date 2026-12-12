@@ -8,6 +8,7 @@
   {% set page = active_page|default('dashboard') %}
   {% if current_user.has_permission('support') %}{{ nav.link(url_for('support.inbox'), 'bi-chat-dots', 'Hộp thư hỗ trợ', page == 'support') }}{% endif %}
   {% if current_user.has_permission('content') %}{{ nav.link(url_for('content.manage'), 'bi-journal-text', 'Nội dung & kiểm duyệt', page == 'content') }}{% endif %}
+  {% if current_user.has_permission('content') %}{{ nav.link(url_for('setup.business_list'), 'bi-pc-display', 'Bộ cấu hình mẫu', page == 'setups') }}{% endif %}
   {% if current_user.has_permission('inventory') %}{{ nav.link(url_for('operations.low_stock'), 'bi-exclamation-triangle', 'Cảnh báo tồn kho', page == 'low_stock') }}{% endif %}
   {% if current_user.has_permission('reports') %}{{ nav.link(url_for('operations.reports'), 'bi-bar-chart', 'Báo cáo kinh doanh', page == 'reports') }}{% endif %}
   {{ nav.link(url_for('dashboard.staff'), 'bi-grid-1x2', 'Tổng quan', active_page == 'dashboard') }}

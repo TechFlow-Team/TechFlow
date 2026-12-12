@@ -3,8 +3,8 @@ from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import mysql
 
-revision = 'f007_sepay_payments'
-down_revision = 'f006_store_operations'
+revision = 'f008_sepay_payments'
+down_revision = 'f007_setup_builder'
 branch_labels = depends_on = None
 
 OPTIONS = dict(mysql_engine='InnoDB', mysql_charset='utf8mb4', mysql_collate='utf8mb4_unicode_ci')

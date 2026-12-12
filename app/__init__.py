@@ -77,6 +77,8 @@ def create_app() -> Flask:
     app.register_blueprint(product_details_blueprint)
     from app.payments import blueprint as payments_blueprint
     app.register_blueprint(payments_blueprint)
+    from app.setup import blueprint as setup_blueprint
+    app.register_blueprint(setup_blueprint)
 
     @app.template_filter("vnd")
     def format_vnd(value):
@@ -114,7 +116,7 @@ def create_app() -> Flask:
         image_sources = "'self' data:"
         if request.blueprint == "products":
             image_sources += " https: http:"
-        elif request.blueprint in {"shop", "content"}:
+        elif request.blueprint in {"shop", "content", "setup"}:
             image_sources += " https:"
         s3_origin = s3_image_origin(app)
         if s3_origin:

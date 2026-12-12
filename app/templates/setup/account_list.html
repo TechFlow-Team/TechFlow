@@ -1,0 +1,100 @@
+{% extends 'shop/base.html' %}
+{% block title %}Cấu hình đã lưu · TechFlow{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/setup.css') }}">{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/setup.js') }}" defer></script>{% endblock %}
+{% block content %}
+<div class="account-layout">
+  {% include 'shop/_account_sidebar.html' %}
+  <div class="account-content">
+    <section class="panel">
+      <div class="setup-account-head">
+        <div>
+          <h1>Cấu hình đã lưu</h1>
+          <p>Quản lý tối đa {{ max_saved }} bộ cấu hình cá nhân. Mỗi cấu hình mặc định ở chế độ riêng tư cho đến khi bạn bật chia sẻ.</p>
+        </div>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('setup.builder') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i>Dựng cấu hình mới</a>
+      </div>
+
+      {% if rows %}
+      <div class="setup-account-list">
+        {% for row in rows %}
+        {% set s = row.setup %}
+        {% set summary = row.summary %}
+        <article class="setup-account-card">
+          <div class="setup-account-card__top">
+            <div>
+              <div class="setup-share-badges">
+                <span class="setup-badge {{ 'setup-badge--public' if s.is_public else 'setup-badge--private' }}">{{ 'Đang chia sẻ' if s.is_public else 'Riêng tư' }}</span>
+                <span class="setup-share-count">{{ summary.sku_count }} mã · {{ summary.unit_count }} món</span>
+                {% if summary.issue_count %}<span class="sb-stock sb-stock--limited">{{ summary.issue_count }} món lưu ý tồn</span>{% endif %}
+              </div>
+              <h2>{{ s.title }}</h2>
+              {% if s.description %}<p class="setup-account-desc">{{ s.description }}</p>{% endif %}
+            </div>
+            <div class="setup-account-price">
+              <strong>{{ summary.grand_total_display }}</strong>
+              {% if summary.budget_display %}<small>Ngân sách: {{ summary.budget_display }}</small>{% endif %}
+            </div>
+          </div>
+
+          <ul class="setup-account-items">
+            {% for line in summary.lines[:5] %}
+            <li><span>{{ line.product.name }}</span><small>×{{ line.quantity }}</small></li>
+            {% endfor %}
+            {% if summary.lines|length > 5 %}
+            <li class="setup-account-more">+ {{ summary.lines|length - 5 }} sản phẩm khác</li>
+            {% endif %}
+          </ul>
+
+          {% if s.is_public and row.share_url %}
+          <div class="setup-share-link-box">
+            <code data-share-url-display>{{ row.share_url }}</code>
+            <div class="setup-share-link-btns">
+              <button class="btn btn-light btn-sm" type="button" data-copy-url="{{ row.share_url }}"><i class="bi bi-clipboard" aria-hidden="true"></i>Sao chép</button>
+              <a class="btn btn-light btn-sm" href="{{ url_for('setup.view_shared', share_code=s.share_code) }}">Mở trang</a>
+              <form method="post" action="{{ url_for('setup.account_toggle_share', setup_id=s.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="rotate" value="1">
+                <button class="btn btn-light btn-sm" type="submit" title="Đổi sang liên kết mới và hủy liên kết cũ">Đổi link</button>
+              </form>
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="setup-account-actions">
+            <form method="post" action="{{ url_for('setup.account_add_setup_to_cart', setup_id=s.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-bag-plus" aria-hidden="true"></i>Thêm vào giỏ</button>
+            </form>
+            <form method="post" action="{{ url_for('setup.account_load_setup', setup_id=s.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-outline-primary btn-sm" type="submit"><i class="bi bi-pencil" aria-hidden="true"></i>Sửa trong trình dựng</button>
+            </form>
+            <form method="post" action="{{ url_for('setup.account_toggle_share', setup_id=s.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-light btn-sm" type="submit"><i class="bi {{ 'bi-lock' if s.is_public else 'bi-share' }}" aria-hidden="true"></i>{{ 'Tắt chia sẻ' if s.is_public else 'Bật chia sẻ' }}</button>
+            </form>
+            <form method="post" action="{{ url_for('setup.account_duplicate_setup', setup_id=s.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-light btn-sm" type="submit"><i class="bi bi-files" aria-hidden="true"></i>Nhân bản</button>
+            </form>
+            <form method="post" action="{{ url_for('setup.account_delete_setup', setup_id=s.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-trash3" aria-hidden="true"></i>Xóa</button>
+            </form>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="setup-empty">
+        <i class="bi bi-pc-display fs-2 text-muted" aria-hidden="true"></i>
+        <h2>Chưa có cấu hình nào được lưu</h2>
+        <p>Chọn thiết bị theo từng danh mục tại trình Dựng cấu hình rồi lưu lại để dễ so sánh hoặc chia sẻ.</p>
+        <a class="btn btn-primary btn-sm mt-2" href="{{ url_for('setup.builder') }}">Bắt đầu dựng cấu hình</a>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

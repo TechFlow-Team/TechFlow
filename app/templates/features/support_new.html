@@ -1,27 +1,28 @@
 {% extends 'shop/base.html' %}
+{% block title %}Gửi yêu cầu hỗ trợ · TechFlow{% endblock %}
 {% block extra_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/support.css') }}">{% endblock %}
 {% block content %}
 <div class="account-layout">
   {% include 'shop/_account_sidebar.html' %}
   <div class="account-content"><section class="panel">
-    <h1>Gửi yêu cầu hỗ trợ</h1>
+    <span class="store-eyebrow">TÀI KHOẢN KHÁCH HÀNG</span><h1>Gửi yêu cầu hỗ trợ</h1>
     {% if message %}<div class="alert alert-warning" role="alert">{{ message }}</div>{% endif %}
     <form method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label for="subject">Chủ đề</label>
+      <label class="form-label" for="subject">Chủ đề</label>
       <input id="subject" class="form-control mb-3" name="subject" maxlength="150" value="{{ values.get('subject', '') }}" required>
-      <label for="category">Danh mục</label>
+      <label class="form-label" for="category">Danh mục</label>
       <select id="category" class="form-select mb-3" name="category">
         {% for category in ['Đơn hàng', 'Kỹ thuật', 'Thanh toán', 'Bảo hành', 'Khác'] %}
         <option value="{{ category }}"{% if values.get('category', 'Đơn hàng') == category %} selected{% endif %}>{{ category }}</option>
         {% endfor %}
       </select>
-      <label for="order">Đơn hàng liên quan (tùy chọn)</label>
+      <label class="form-label" for="order">Đơn hàng liên quan (tùy chọn)</label>
       <select id="order" class="form-select mb-3" name="order_id">
         <option value="">Không gắn đơn hàng</option>
         {% for order in orders %}<option value="{{ order.id }}"{% if values.get('order_id') == order.id|string %} selected{% endif %}>{{ order.order_code }}</option>{% endfor %}
       </select>
-      <label for="body">Nội dung (không gửi mật khẩu/mã xác thực)</label>
+      <label class="form-label" for="body">Nội dung (không gửi mật khẩu/mã xác thực)</label>
       <p id="support-limit" class="text-muted small">Nội dung và nhãn danh mục được lưu chung trong giới hạn 2.000 ký tự.</p>
       <textarea id="body" class="form-control mb-3" name="body" maxlength="2000" rows="6" aria-describedby="support-limit" required>{{ values.get('body', '') }}</textarea>
       <button class="btn btn-primary">Gửi yêu cầu</button>
