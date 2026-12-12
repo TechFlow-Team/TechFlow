@@ -193,6 +193,8 @@ def transition(kind, actor_id, identifier, action, note=None):
                 allowed = {'confirm': {'waiting'}, 'ship': {'confirmed'}, 'reject': {'waiting', 'confirmed'}}
                 if document.status != 'draft' or document.fulfillment_status not in allowed[action]:
                     raise InventoryError('Trạng thái đơn đã thay đổi; hãy tải lại.')
+                if action in {'confirm', 'ship'} and document.payment_method == 'sepay' and document.payment_status != 'paid':
+                    raise InventoryError('Đơn chuyển khoản SePay chưa nhận được thanh toán.', 409)
                 if (action in {'confirm', 'ship'} and not document.stock_reserved
                         or action == 'reject' and document.stock_reserved):
                     items = document_items(session, item_model, parent_field, identifier)
@@ -201,6 +203,10 @@ def transition(kind, actor_id, identifier, action, note=None):
                 document.fulfillment_status = {'confirm': 'confirmed', 'ship': 'shipping', 'reject': 'rejected'}[action]
                 if action == 'reject':
                     document.status = 'cancelled'
+                    if document.payment_status == 'paid':
+                        document.payment_status = 'refund_pending'
+                    elif document.payment_method == 'sepay' and document.payment_status == 'pending':
+                        document.payment_status = 'expired'
                 session.add(OrderEvent(order_id=document.id, actor_id=actor.id, status=document.fulfillment_status, note=note or None))
                 notify_order(session, document, document.fulfillment_status)
                 audit(session, actor.id, action, model.__tablename__, identifier)
@@ -209,6 +215,8 @@ def transition(kind, actor_id, identifier, action, note=None):
                 raise InventoryError('Trạng thái giao dịch đã thay đổi; không thể xử lý lại.')
             if kind == 'sales' and action == 'complete' and document.creator.role == 'client' and document.fulfillment_status != 'shipping':
                 raise InventoryError('Đơn trực tuyến cần được xác nhận và giao trước khi hoàn tất.')
+            if kind == 'sales' and action == 'complete' and document.payment_method == 'sepay' and document.payment_status != 'paid':
+                raise InventoryError('Đơn chuyển khoản SePay chưa nhận được thanh toán.', 409)
             items = document_items(session, item_model, parent_field, identifier)
             if kind == 'sales':
                 from app.models import WarrantyCoverage, WarrantyDevice, WarrantyTicket
@@ -259,6 +267,11 @@ def transition(kind, actor_id, identifier, action, note=None):
             if kind == 'sales':
                 from app.models import OrderEvent
                 document.fulfillment_status = document.status
+                if action == 'cancel':
+                    if document.payment_status == 'paid':
+                        document.payment_status = 'refund_pending'
+                    elif document.payment_method == 'sepay' and document.payment_status == 'pending':
+                        document.payment_status = 'expired'
                 notify_order(session, document, document.fulfillment_status)
                 session.add(OrderEvent(order_id=document.id, actor_id=actor.id, status=document.status, note=note or None))
             audit(session, actor_id, action, model.__tablename__, identifier)

@@ -33,6 +33,12 @@ services:
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       TZ: ${TZ:-Asia/Ho_Chi_Minh}
+      SEPAY_ENABLED: ${SEPAY_ENABLED:-false}
+      SEPAY_BANK_CODE: ${SEPAY_BANK_CODE:-}
+      SEPAY_ACCOUNT_NUMBER: ${SEPAY_ACCOUNT_NUMBER:-}
+      SEPAY_ACCOUNT_NAME: ${SEPAY_ACCOUNT_NAME:-}
+      SEPAY_API_KEY: ${SEPAY_API_KEY:-}
+      SEPAY_PAYMENT_WINDOW_MINUTES: ${SEPAY_PAYMENT_WINDOW_MINUTES:-30}
     depends_on:
       db:
         condition: service_healthy

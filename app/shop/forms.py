@@ -1,5 +1,5 @@
 from flask_wtf import FlaskForm
-from wtforms import HiddenField, PasswordField, StringField, SubmitField
+from wtforms import HiddenField, PasswordField, RadioField, StringField, SubmitField
 from wtforms.validators import DataRequired, EqualTo, Length, Regexp
 
 
@@ -22,6 +22,12 @@ class CheckoutForm(FlaskForm):
 
 class CheckoutConfirmationForm(CheckoutForm):
     ticket = HiddenField(validators=[DataRequired()])
+    payment_method = RadioField(
+        "Phương thức thanh toán",
+        choices=[("cod", "Thanh toán khi nhận hàng (COD)"), ("sepay", "Chuyển khoản VietQR (SePay)")],
+        default="cod",
+        validators=[DataRequired()],
+    )
 
 
 class ProfileForm(FlaskForm):

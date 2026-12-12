@@ -1,4 +1,5 @@
 """Create a customer order as a draft; staff confirmation remains responsible for stock movement."""
+from datetime import timedelta
 import re
 
 from sqlalchemy import select
@@ -9,6 +10,7 @@ from app.extensions import db
 from app.models import AuditLog, Customer, Product, SalesOrder, SalesOrderItem, User, WarrantyCoverage, OrderEvent
 from app.models.base import utc_now
 from app.services.inventory_service import InventoryError, lock_products, money, quantity
+from app.services.payment_service import new_payment_code
 from app.services.transaction_service import new_code
 
 MAX_PRODUCT_ID = 18446744073709551615
@@ -21,7 +23,10 @@ def _product_id(value):
     return int(raw)
 
 
-def place_client_order(user_id: int, cart: dict, *, code: str | None = None) -> int:
+def place_client_order(user_id: int, cart: dict, *, code: str | None = None,
+                       payment_method: str = "cod", payment_window_minutes: int = 30) -> int:
+    if payment_method not in {"cod", "sepay"}:
+        raise InventoryError("Phương thức thanh toán không hợp lệ.", 422)
     if not cart or len(cart) > 20:
         raise InventoryError("Giỏ hàng trống hoặc có quá nhiều mặt hàng.", 422)
     try:
@@ -48,10 +53,15 @@ def place_client_order(user_id: int, cart: dict, *, code: str | None = None) -> 
                         raise InventoryError("Mã xác nhận đã được dùng cho một đơn hàng khác.", 409)
                     return existing.id
             products = lock_products(session, ids)
+            is_sepay = payment_method == "sepay"
             order = SalesOrder(order_code=code or new_code("sales"), customer_name=customer.name,
                 customer_phone=customer.phone, customer_email=customer.email, customer_address=customer.address,
                 customer_id=customer.id, created_by=user.id, order_date=utc_now(), status="draft", total_amount=0,
-                notes="Đơn đặt qua cửa hàng trực tuyến")
+                payment_method=payment_method,
+                payment_status="pending" if is_sepay else "unpaid",
+                payment_code=new_payment_code() if is_sepay else None,
+                payment_expires_at=(utc_now() + timedelta(minutes=payment_window_minutes)) if is_sepay else None,
+                notes="Đơn đặt qua cửa hàng trực tuyến (SePay VietQR)" if is_sepay else "Đơn đặt qua cửa hàng trực tuyến")
             session.add(order)
             session.flush()
             total = money("0")
@@ -94,10 +104,14 @@ def cancel_client_order(user_id: int, order_id: int) -> None:
                 raise InventoryError("Không tìm thấy đơn hàng.", 404)
             if not user or not user.is_active or user.role != "client":
                 raise InventoryError("Bạn không có quyền hủy đơn này.", 403)
+            if order.payment_status == "paid":
+                raise InventoryError("Đơn đã thanh toán trực tuyến; vui lòng liên hệ hỗ trợ để hủy và hoàn tiền.", 409)
             if order.status != "draft" or order.fulfillment_status != 'waiting':
                 raise InventoryError("Chỉ đơn đang chờ xử lý mới được hủy.", 409)
             order.status = "cancelled"
             order.fulfillment_status = 'cancelled'
+            if order.payment_method == "sepay" and order.payment_status == "pending":
+                order.payment_status = "expired"
             session.add(OrderEvent(order_id=order.id, actor_id=user.id, status='cancelled', note='Khách hàng hủy đơn'))
             session.add(AuditLog(user_id=user.id, action="client_cancel", entity_type="sales_orders",
                 entity_id=order.id, description="Khách hủy đơn trước khi xử lý"))

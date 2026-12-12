@@ -45,6 +45,16 @@ def load_config() -> dict:
     log_level = os.getenv("LOG_LEVEL", "INFO").upper()
     if log_level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
         raise ValueError("LOG_LEVEL không hợp lệ.")
+    sepay_window = int(os.getenv("SEPAY_PAYMENT_WINDOW_MINUTES", "30"))
+    if sepay_window < 5 or sepay_window > 1440:
+        raise ValueError("SEPAY_PAYMENT_WINDOW_MINUTES phải từ 5 đến 1440 phút.")
+    sepay_qr_base = os.getenv("SEPAY_QR_BASE_URL", "https://qr.sepay.vn/img").rstrip("/")
+    sepay_bank_code = os.getenv("SEPAY_BANK_CODE", "").strip()
+    sepay_account_number = os.getenv("SEPAY_ACCOUNT_NUMBER", "").strip()
+    sepay_account_name = os.getenv("SEPAY_ACCOUNT_NAME", "").strip()
+    sepay_api_key = os.getenv("SEPAY_API_KEY", "").strip()
+    sepay_enabled_raw = os.getenv("SEPAY_ENABLED", "").strip().lower()
+    sepay_enabled = (sepay_enabled_raw == "true") if sepay_enabled_raw else bool(sepay_bank_code and sepay_account_number)
     public_base = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
     if public_base:
         url = urlsplit(public_base)
@@ -82,4 +92,11 @@ def load_config() -> dict:
         "SMTP_USER": os.getenv("SMTP_USER", ""),
         "SMTP_PASSWORD": os.getenv("SMTP_PASSWORD", ""),
         "LOG_LEVEL": log_level,
+        "SEPAY_ENABLED": sepay_enabled,
+        "SEPAY_BANK_CODE": sepay_bank_code,
+        "SEPAY_ACCOUNT_NUMBER": sepay_account_number,
+        "SEPAY_ACCOUNT_NAME": sepay_account_name,
+        "SEPAY_API_KEY": sepay_api_key,
+        "SEPAY_QR_BASE_URL": sepay_qr_base,
+        "SEPAY_PAYMENT_WINDOW_MINUTES": sepay_window,
     }
