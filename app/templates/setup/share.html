@@ -1,0 +1,115 @@
+{% extends 'shop/base.html' %}
+{% block title %}{{ setup.title }} · Xây dựng cấu hình · TechFlow{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/setup.css') }}">{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/setup.js') }}" defer></script>{% endblock %}
+{% block content %}
+<nav class="page-breadcrumb" aria-label="Đường dẫn">
+  <a href="{{ url_for('shop.index') }}">Cửa hàng</a>
+  <i class="bi bi-chevron-right" aria-hidden="true"></i>
+  <a href="{{ url_for('setup.builder') }}">Xây dựng cấu hình</a>
+  <i class="bi bi-chevron-right" aria-hidden="true"></i>
+  <span aria-current="page">{{ setup.title }}</span>
+</nav>
+
+<section class="panel setup-share-panel">
+  <header class="setup-share-head">
+    <div>
+      <div class="setup-share-badges">
+        {% if setup.is_featured %}
+        <span class="setup-badge setup-badge--featured">Cấu hình gợi ý TechFlow</span>
+        {% elif setup.is_public %}
+        <span class="setup-badge setup-badge--public">Bảng cấu hình chia sẻ</span>
+        {% else %}
+        <span class="setup-badge setup-badge--private">Riêng tư (chỉ chủ sở hữu xem được)</span>
+        {% endif %}
+        <span class="setup-share-count">{{ hydrated.sku_count }} mã · {{ hydrated.unit_count }} món</span>
+      </div>
+      <h1>{{ setup.title }}</h1>
+      {% if setup.description %}<p>{{ setup.description }}</p>{% endif %}
+    </div>
+    <div class="setup-share-cta">
+      <div class="setup-share-total-box">
+        <span>Tổng tạm tính theo giá hiện tại</span>
+        <strong class="sb-total-price">{{ hydrated.grand_total_display }}</strong>
+      </div>
+      <div class="setup-share-actions">
+        <form method="post" action="{{ url_for('setup.add_shared_to_cart', share_code=setup.share_code) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-primary" type="submit" {% if not hydrated.sku_count %}disabled{% endif %}><i class="bi bi-bag-check" aria-hidden="true"></i>Thêm cả bộ vào giỏ</button>
+        </form>
+        <form method="post" action="{{ url_for('setup.load_shared', share_code=setup.share_code) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-outline-primary" type="submit"><i class="bi bi-sliders2" aria-hidden="true"></i>Tùy biến cấu hình</button>
+        </form>
+        {% if setup.is_public %}
+        <button class="btn btn-light" type="button" data-copy-url="{{ share_url }}"><i class="bi bi-link-45deg" aria-hidden="true"></i>Sao chép link</button>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  {% if hydrated.budget is not none %}
+  <div class="setup-share-budget">
+    <div>
+      <span>Ngân sách mục tiêu: <strong>{{ hydrated.budget_display }}</strong></span>
+      <span>Mức sử dụng: <strong>{{ hydrated.budget_ratio }}%</strong></span>
+    </div>
+    <progress class="setup-budget-meter {{ 'is-over' if hydrated.over_budget }}" value="{{ hydrated.budget_percent }}" max="100"></progress>
+    <small class="setup-budget-note {{ 'is-over' if hydrated.over_budget }}">
+      {% if hydrated.over_budget %}Vượt ngân sách {{ hydrated.budget_diff_abs_display }}.{% else %}Trong ngân sách (còn dư {{ hydrated.budget_diff_abs_display }}).{% endif %}
+    </small>
+  </div>
+  {% endif %}
+
+  {% if hydrated.issue_count %}
+  <div class="sb-warn-box mb-3" role="status">
+    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <span><strong>{{ hydrated.issue_count }} món hiện không đủ tồn khả dụng</strong> — giá và tình trạng kho luôn đồng bộ trực tiếp tại thời điểm xem.</span>
+  </div>
+  {% endif %}
+
+  <div class="table-responsive">
+    <table class="table align-middle setup-share-table">
+      <thead>
+        <tr>
+          <th scope="col">Thiết bị</th>
+          <th scope="col">Danh mục</th>
+          <th scope="col">Tình trạng</th>
+          <th scope="col" class="text-end">Đơn giá</th>
+          <th scope="col" class="text-end">SL</th>
+          <th scope="col" class="text-end">Thành tiền</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in hydrated.lines %}
+        {% set p = line.product %}
+        <tr>
+          <td>
+            <div class="setup-share-item">
+              <img src="{{ line.image }}" alt="{{ p.name }}" loading="lazy">
+              <div>
+                {% if p.is_active %}<a href="{{ url_for('shop.product_detail', product_id=p.id) }}"><strong>{{ p.name }}</strong></a>{% else %}<strong>{{ p.name }}</strong>{% endif %}
+                <div class="sb-item__meta"><span class="sb-sku">{{ p.sku }}</span>{% if p.warranty_enabled %}<span>BH {{ p.warranty_months }} tháng</span>{% endif %}</div>
+              </div>
+            </div>
+          </td>
+          <td>{{ p.category.name if p.category else '—' }}</td>
+          <td><span class="stock-badge {{ 'stock-badge--in' if line.state == 'ok' else 'stock-badge--out' }}"><span aria-hidden="true"></span>{{ line.state_label }}</span></td>
+          <td class="text-end text-nowrap">{{ line.unit_price|vnd }}</td>
+          <td class="text-end">{{ line.quantity }}</td>
+          <td class="text-end text-nowrap fw-semibold">{{ line.line_total|vnd }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">Cấu hình này hiện không có sản phẩm nào.</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="5" class="text-end fw-semibold">Tổng tạm tính</td>
+          <td class="text-end fw-bold sb-total-price sb-total-price--sm">{{ hydrated.grand_total_display }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+{% endblock %}
