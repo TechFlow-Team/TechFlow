@@ -13,11 +13,12 @@ from app.models.audit_log import AuditLog
 from app.models.customer import Customer
 from app.models.warranty import WarrantyCoverage, WarrantyDevice, WarrantyTicket, WarrantyEvent
 from app.models.fulfillment import EmailNotice, ReturnRequest, StockCount, SupportRead
+from app.models.setup import SavedSetup, SavedSetupItem
 
 __all__ = [
     "User", "Business", "Category", "Product", "PurchaseReceipt",
     "PurchaseReceiptItem", "SalesOrder", "SalesOrderItem", "StockMovement", "AuditLog", "Customer",
     "WarrantyCoverage", "WarrantyDevice", "WarrantyTicket", "WarrantyEvent",
     "OrderEvent", "BlogPost", "BlogComment", "ProductReview", "Favorite", "SupportConversation", "SupportMessage",
-    "EmailNotice", "ReturnRequest", "StockCount", "SupportRead",
+    "EmailNotice", "ReturnRequest", "StockCount", "SupportRead", "SavedSetup", "SavedSetupItem",
 ]

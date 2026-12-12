@@ -1,0 +1,325 @@
+{% extends 'shop/base.html' %}
+{% block title %}Xây dựng cấu hình · Dựng cấu hình · TechFlow{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/setup.css') }}">{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/setup.js') }}" defer></script>{% endblock %}
+{% block content %}
+<nav class="page-breadcrumb" aria-label="Đường dẫn">
+  <a href="{{ url_for('shop.index') }}">Cửa hàng</a>
+  <i class="bi bi-chevron-right" aria-hidden="true"></i>
+  <span aria-current="page">Xây dựng cấu hình</span>
+</nav>
+
+<header class="sb-header">
+  <div>
+    <h1>Xây dựng cấu hình</h1>
+    <p>Tự chọn thiết bị theo từng hạng mục hoặc bắt đầu nhanh từ các bộ gợi ý bên dưới.</p>
+  </div>
+  <div class="sb-header__actions">
+    {% if editing_setup %}
+    <span class="sb-edit-tag">Đang sửa: {{ editing_setup.title }}</span>
+    {% endif %}
+    {% if hydrated.sku_count %}
+    <form method="post" action="{{ url_for('setup.clear_draft') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-light btn-sm" type="submit"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Làm mới</button>
+    </form>
+    {% endif %}
+    {% if current_user.is_authenticated and current_user.role == 'client' %}
+    <a class="btn btn-light btn-sm" href="{{ url_for('setup.account_setups') }}"><i class="bi bi-bookmark" aria-hidden="true"></i>Cấu hình đã lưu</a>
+    {% elif current_user.is_authenticated and (current_user.role == 'admin' or current_user.has_permission('content')) %}
+    <a class="btn btn-light btn-sm" href="{{ url_for('setup.business_list') }}"><i class="bi bi-sliders" aria-hidden="true"></i>Quản lý bộ mẫu</a>
+    {% endif %}
+    <a class="btn btn-light btn-sm" href="{{ url_for('support.inbox') }}"><i class="bi bi-chat-square-text" aria-hidden="true"></i>Tư vấn</a>
+  </div>
+</header>
+
+<div class="sb-layout" data-setup-builder data-catalog-url="{{ url_for('setup.catalog_picker') }}" data-items-url="{{ url_for('setup.update_items') }}">
+  <div class="sb-main">
+    <section class="sb-sheet" aria-label="Bảng chọn thiết bị theo danh mục">
+      <div class="sb-sheet__head">
+        <span>Hạng mục</span>
+        <span>Thiết bị đã chọn ({{ hydrated.sku_count }}/{{ max_items }})</span>
+        <span class="text-end">Thao tác</span>
+      </div>
+
+      {% for slot in hydrated.slots %}
+      {% set cat = slot.category %}
+      <div class="sb-row {{ 'is-filled' if slot.rows }}">
+        <div class="sb-row__cat">
+          <i class="bi {{ 'bi-laptop' if cat and 'laptop' in cat.name|lower else 'bi-display' if cat and 'màn hình' in cat.name|lower else 'bi-cpu' if cat and 'linh kiện' in cat.name|lower else 'bi-mouse' if cat and 'ngoại vi' in cat.name|lower else 'bi-router' if cat and 'mạng' in cat.name|lower else 'bi-usb-c' }}" aria-hidden="true"></i>
+          <div>
+            <h2>{{ cat.name if cat else 'Danh mục khác' }}</h2>
+            {% if slot.rows %}
+            <small class="sb-row__sub">{{ slot.rows|length }} món · {{ slot.subtotal|vnd }}</small>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="sb-row__body">
+          {% if slot.rows %}
+          <ul class="sb-items">
+            {% for line in slot.rows %}
+            {% set p = line.product %}
+            <li class="sb-item">
+              <div class="sb-item__thumb">
+                <img src="{{ line.image }}" alt="{{ p.name }}" loading="lazy">
+              </div>
+              <div class="sb-item__info">
+                <div class="sb-item__title">
+                  {% if p.is_active %}<a href="{{ url_for('shop.product_detail', product_id=p.id) }}">{{ p.name }}</a>{% else %}<span>{{ p.name }}</span>{% endif %}
+                </div>
+                <div class="sb-item__meta">
+                  <span class="sb-sku">{{ p.sku }}</span>
+                  {% if p.warranty_enabled %}<span>BH {{ p.warranty_months }} tháng</span>{% endif %}
+                  <span class="stock-badge {{ 'stock-badge--in' if line.state == 'ok' else 'stock-badge--out' }}"><span aria-hidden="true"></span>{{ line.state_label }}</span>
+                </div>
+                {% if line.top_specs %}
+                <div class="sb-item__specs">
+                  {% for spec_label, spec_val in line.top_specs %}<span>{{ spec_label }}: {{ spec_val }}</span>{% endfor %}
+                </div>
+                {% endif %}
+              </div>
+              <div class="sb-item__right">
+                <div class="sb-item__pricing">
+                  <strong class="sb-item__subtotal">{{ line.line_total|vnd }}</strong>
+                  {% if line.quantity > 1 %}<span class="sb-item__unit">{{ line.unit_price|vnd }} / cái</span>{% endif %}
+                </div>
+                <div class="sb-item__actions">
+                  <form method="post" action="{{ url_for('setup.update_items') }}" class="sb-qty">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="set">
+                    <input type="hidden" name="product_id" value="{{ p.id }}">
+                    <button class="sb-qty__btn" type="submit" name="quantity" value="{{ line.quantity - 1 }}" aria-label="Giảm số lượng {{ p.name }}">−</button>
+                    <span class="sb-qty__val">{{ line.quantity }}</span>
+                    <button class="sb-qty__btn" type="submit" name="quantity" value="{{ line.quantity + 1 }}" {% if line.quantity >= max_qty %}disabled{% endif %} aria-label="Tăng số lượng {{ p.name }}">+</button>
+                  </form>
+                  <form method="post" action="{{ url_for('setup.update_items') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="remove">
+                    <input type="hidden" name="product_id" value="{{ p.id }}">
+                    <button class="sb-del-btn" type="submit" title="Xóa {{ p.name }}" aria-label="Xóa {{ p.name }}"><i class="bi bi-trash3" aria-hidden="true"></i></button>
+                  </form>
+                </div>
+              </div>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="sb-row__hint">
+            {% if slot.product_count and slot.min_price is not none %}
+            <strong>{{ slot.product_count }} sản phẩm</strong> · từ {{ slot.min_price|vnd }}
+            {% else %}
+            Chưa có sản phẩm nào được chọn
+            {% endif %}
+          </p>
+          {% endif %}
+        </div>
+
+        <div class="sb-row__cta">
+          {% if cat %}
+          <button
+            type="button"
+            class="sb-pick-btn {{ 'is-added' if slot.rows }}"
+            data-bs-toggle="modal"
+            data-bs-target="#setup-picker-modal"
+            data-setup-open-picker
+            data-category-id="{{ cat.id }}"
+            data-category-name="{{ cat.name }}"
+          >
+            <i class="bi bi-plus" aria-hidden="true"></i>{{ 'Thêm' if slot.rows else 'Chọn' }}
+          </button>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <div class="setup-empty">
+        <h2>Chưa có danh mục đang bán</h2>
+        <p>Hệ thống hiện chưa có sản phẩm đang kinh doanh để xây dựng cấu hình.</p>
+      </div>
+      {% endfor %}
+    </section>
+
+    {% if presets %}
+    <section class="sb-presets" aria-labelledby="sb-presets-title">
+      <div class="sb-presets__head">
+        <h2 id="sb-presets-title">Cấu hình gợi ý từ TechFlow</h2>
+        <span>Chọn nhanh một bộ hoàn chỉnh để tùy biến theo ý bạn</span>
+      </div>
+      <div class="sb-preset-grid">
+        {% for entry in presets %}
+        {% set preset = entry.setup %}
+        {% set psum = entry.summary %}
+        <article class="sb-preset-card">
+          <div class="sb-preset-card__thumbs" aria-hidden="true">
+            {% for img in entry.preview_images %}
+            <img src="{{ img }}" alt="" loading="lazy">
+            {% endfor %}
+          </div>
+          <div class="sb-preset-card__body">
+            <h3><a href="{{ url_for('setup.view_shared', share_code=preset.share_code) }}">{{ preset.title }}</a></h3>
+            <p class="sb-preset-card__items">{{ entry.item_names|join(' · ') }}</p>
+            <div class="sb-preset-card__footer">
+              <div>
+                <strong class="sb-preset-card__price">{{ psum.grand_total_display }}</strong>
+                <small>{{ psum.sku_count }} thiết bị</small>
+              </div>
+              <div class="sb-preset-card__btns">
+                <a class="btn btn-light btn-sm" href="{{ url_for('setup.view_shared', share_code=preset.share_code) }}">Chi tiết</a>
+                <form method="post" action="{{ url_for('setup.load_shared', share_code=preset.share_code) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-outline-primary btn-sm" type="submit">Áp dụng</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="sb-sidebar" aria-label="Tóm tắt cấu hình và đặt hàng">
+    <section class="sb-summary">
+      <h2>Tóm tắt cấu hình</h2>
+
+      <dl class="sb-totals">
+        <div><dt>Thiết bị đã chọn</dt><dd>{{ hydrated.unit_count }} món ({{ hydrated.sku_count }} mã)</dd></div>
+        <div><dt>Vận chuyển</dt><dd>Miễn phí</dd></div>
+        <div class="sb-totals__grand"><dt>Tổng tạm tính</dt><dd>{{ hydrated.grand_total_display }}</dd></div>
+      </dl>
+
+      {% if hydrated.sku_count and hydrated.issue_count %}
+      <div class="sb-warn-box" role="status">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        <span><strong>{{ hydrated.issue_count }} món không đủ tồn:</strong> hệ thống chỉ thêm các món còn hàng vào giỏ và báo rõ món tạm hết.</span>
+      </div>
+      {% endif %}
+
+      {% if hydrated.sku_count %}
+      <div class="sb-cta-stack">
+        <form method="post" action="{{ url_for('setup.add_draft_to_cart') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-primary sb-buy-btn w-100" type="submit"><i class="bi bi-bag-check" aria-hidden="true"></i>Thêm cả bộ vào giỏ hàng</button>
+        </form>
+        <div class="sb-secondary-row">
+          <button class="btn btn-light btn-sm" type="button" data-copy-url="{{ guest_share_url }}"><i class="bi bi-link-45deg" aria-hidden="true"></i>Chia sẻ link</button>
+          {% if current_user.is_authenticated and current_user.role == 'client' %}
+          <button class="btn btn-light btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#sb-save-panel" aria-expanded="{{ 'true' if editing_setup else 'false' }}" aria-controls="sb-save-panel"><i class="bi bi-bookmark-plus" aria-hidden="true"></i>{{ 'Cập nhật' if editing_setup else 'Lưu cấu hình' }}</button>
+          {% elif not current_user.is_authenticated %}
+          <a class="btn btn-light btn-sm" href="{{ url_for('auth.login', next=url_for('setup.builder')) }}"><i class="bi bi-bookmark" aria-hidden="true"></i>Đăng nhập để lưu</a>
+          {% else %}
+          <a class="btn btn-light btn-sm" href="{{ url_for('setup.business_list') }}"><i class="bi bi-sliders" aria-hidden="true"></i>Bộ mẫu</a>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <p class="sb-empty-hint">Chọn thiết bị ở bảng bên trái hoặc bấm <strong>Áp dụng</strong> trên một cấu hình gợi ý để tính giá và thêm vào giỏ.</p>
+      {% endif %}
+
+      {% if current_user.is_authenticated and current_user.role == 'client' %}
+      <div class="collapse {{ 'show' if editing_setup }}" id="sb-save-panel">
+        <form method="post" action="{{ url_for('setup.save_draft') }}" class="sb-save-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="budget" value="{{ draft.budget or '' }}">
+          <div>
+            <label class="form-label" for="setup-title">Tên cấu hình</label>
+            <input class="form-control" id="setup-title" name="title" maxlength="150" required value="{{ draft.title or (editing_setup.title if editing_setup else '') }}" placeholder="Ví dụ: Bộ làm việc 25 triệu">
+          </div>
+          <div>
+            <label class="form-label" for="setup-desc">Ghi chú (tùy chọn)</label>
+            <input class="form-control" id="setup-desc" name="description" maxlength="500" value="{{ draft.description or (editing_setup.description or '' if editing_setup else '') }}" placeholder="Mục đích sử dụng…">
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary btn-sm flex-grow-1" type="submit" {% if not hydrated.sku_count %}disabled{% endif %}>{{ 'Lưu thay đổi' if editing_setup else 'Lưu vào tài khoản' }}</button>
+            {% if editing_setup %}
+            <button class="btn btn-light btn-sm" type="submit" name="save_as_new" value="1" {% if not hydrated.sku_count %}disabled{% endif %}>Bản mới</button>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+      {% endif %}
+
+      <details class="sb-budget-collapse" {% if hydrated.budget is not none %}open{% endif %}>
+        <summary>
+          <span><i class="bi bi-wallet2" aria-hidden="true"></i>Mốc ngân sách dự kiến</span>
+          {% if hydrated.budget is not none %}
+          <strong class="{{ 'is-over' if hydrated.over_budget }}">{{ hydrated.budget_ratio }}%</strong>
+          {% else %}
+          <small>Đặt mốc</small>
+          {% endif %}
+        </summary>
+        <div class="sb-budget-body">
+          <form method="post" action="{{ url_for('setup.update_items') }}" class="setup-budget-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="budget">
+            <div class="setup-budget-row">
+              <label class="visually-hidden" for="setup-budget-input">Ngân sách dự kiến (₫)</label>
+              <input class="form-control" id="setup-budget-input" name="budget" type="number" min="0" step="100000" value="{{ draft.budget or '' }}" placeholder="Nhập mức tiền (₫)">
+              <button class="btn btn-light btn-sm" type="submit">Áp dụng</button>
+            </div>
+            <div class="setup-budget-chips">
+              <button class="setup-chip-btn" type="submit" name="budget_preset" value="15000000">15 triệu</button>
+              <button class="setup-chip-btn" type="submit" name="budget_preset" value="25000000">25 triệu</button>
+              <button class="setup-chip-btn" type="submit" name="budget_preset" value="40000000">40 triệu</button>
+              {% if draft.budget %}<button class="setup-chip-btn" type="submit" name="budget_preset" value="clear">Bỏ mốc</button>{% endif %}
+            </div>
+          </form>
+          {% if hydrated.budget is not none %}
+          <div class="setup-budget-progress">
+            <div class="setup-budget-progress__meta">
+              <span>Mốc ngân sách</span>
+              <strong>{{ hydrated.budget_display }}</strong>
+            </div>
+            <progress class="setup-budget-meter {{ 'is-over' if hydrated.over_budget }}" value="{{ hydrated.budget_percent }}" max="100"></progress>
+            <p class="setup-budget-note {{ 'is-over' if hydrated.over_budget }}">
+              {% if hydrated.over_budget %}Vượt ngân sách {{ hydrated.budget_diff_abs_display }}.{% else %}Còn dư {{ hydrated.budget_diff_abs_display }}.{% endif %}
+            </p>
+          </div>
+          {% endif %}
+        </div>
+      </details>
+
+      <div class="sb-policy-note">Giá bán thực tế từ hệ thống · Bảo hành theo từng thiết bị đã chọn.</div>
+    </section>
+  </aside>
+</div>
+
+<div class="modal fade" id="setup-picker-modal" tabindex="-1" aria-labelledby="setup-picker-title" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content setup-picker-modal">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title h5 mb-0" id="setup-picker-title" data-picker-title>Chọn thiết bị</h2>
+          <small class="text-muted">Chọn một hoặc nhiều sản phẩm trong danh mục rồi bấm Xong.</small>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body">
+        <div class="setup-picker-filters">
+          <input type="search" class="form-control" id="picker-q" placeholder="Tìm tên sản phẩm, SKU, model…" maxlength="120" data-picker-q aria-label="Tìm sản phẩm">
+          <select class="form-select" id="picker-brand" data-picker-brand aria-label="Lọc theo hãng">
+            <option value="">Tất cả hãng</option>
+            {% for b in brands %}<option value="{{ b }}">{{ b }}</option>{% endfor %}
+          </select>
+          <select class="form-select" id="picker-sort" data-picker-sort aria-label="Sắp xếp">
+            <option value="name">Tên A–Z</option>
+            <option value="price_asc">Giá tăng dần</option>
+            <option value="price_desc">Giá giảm dần</option>
+            <option value="newest">Mới nhất</option>
+          </select>
+          <label class="setup-picker-check">
+            <input type="checkbox" id="picker-in-stock" data-picker-stock>
+            <span>Chỉ còn hàng</span>
+          </label>
+        </div>
+        <div class="setup-picker-status" data-picker-status role="status" aria-live="polite"></div>
+        <div class="setup-picker-list" data-picker-list></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Xong</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

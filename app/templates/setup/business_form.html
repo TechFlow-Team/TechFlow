@@ -1,0 +1,79 @@
+{% extends 'layouts/staff.html' %}
+{% block title %}{{ 'Sửa bộ cấu hình mẫu' if setup else 'Tạo bộ cấu hình mẫu' }} · TechFlow{% endblock %}
+{% block breadcrumb %}{{ 'Sửa bộ mẫu' if setup else 'Tạo bộ mẫu' }}{% endblock %}
+{% block extra_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/setup.css') }}">{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/setup.js') }}" defer></script>{% endblock %}
+{% block workspace_content %}
+<section class="ws-panel setup-biz-form">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+      <h1 class="h4 mb-1">{{ 'Chỉnh sửa bộ cấu hình mẫu' if setup else 'Tạo bộ cấu hình mẫu mới' }}</h1>
+      <p class="text-muted mb-0">Chọn tối đa {{ max_items }} sản phẩm đang bán. Giá hiển thị cho khách luôn tính từ giá bán thực tế.</p>
+    </div>
+    <a class="btn btn-light btn-sm" href="{{ url_for('setup.business_list') }}">Quay lại danh sách</a>
+  </div>
+
+  {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+
+  <form method="post" class="row g-3" data-biz-setup-form data-max-items="{{ max_items }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-7">
+      <label class="form-label" for="biz-setup-title">Tên bộ cấu hình mẫu</label>
+      <input class="form-control" id="biz-setup-title" name="title" maxlength="150" required value="{{ form_values.title }}" placeholder="Ví dụ: Bộ Setup Văn phòng & Lập trình gọn nhẹ">
+    </div>
+    <div class="col-md-5">
+      <label class="form-label" for="biz-setup-budget">Ngân sách tham khảo (₫, tùy chọn)</label>
+      <input class="form-control" id="biz-setup-budget" name="budget" type="number" min="0" step="100000" value="{{ form_values.budget }}" placeholder="Ví dụ: 25000000">
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="biz-setup-desc">Mô tả ngắn (tùy chọn)</label>
+      <textarea class="form-control" id="biz-setup-desc" name="description" maxlength="500" placeholder="Phù hợp đối tượng nào, điểm nổi bật của bộ thiết bị…">{{ form_values.description }}</textarea>
+    </div>
+    <div class="col-12">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="biz-setup-public" name="is_public" value="1" {% if form_values.is_public %}checked{% endif %}>
+        <label class="form-check-label" for="biz-setup-public">Hiển thị công khai trên trang Dựng cấu hình (<code>/setup</code>)</label>
+      </div>
+    </div>
+
+    <div class="col-12">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <label class="form-label mb-0">Danh sách thiết bị trong bộ mẫu</label>
+        <button type="button" class="btn btn-outline-primary btn-sm" data-biz-add-row><i class="bi bi-plus-lg" aria-hidden="true"></i>Thêm dòng thiết bị</button>
+      </div>
+      <div class="setup-biz-rows" data-biz-rows>
+        {% set initial_lines = form_values.lines if form_values.lines else [(0, 1)] %}
+        {% for selected_pid, selected_qty in initial_lines %}
+        <div class="setup-biz-row" data-biz-row>
+          <select class="form-select" name="product_id" aria-label="Chọn sản phẩm" required>
+            <option value="">-- Chọn sản phẩm đang kinh doanh --</option>
+            {% for p in products %}
+            <option value="{{ p.id }}" {% if p.id == selected_pid %}selected{% endif %}>[{{ p.category.name if p.category else 'Khác' }}] {{ p.name }} · {{ p.sku }} · {{ p.selling_price|vnd }} (Khả dụng: {{ p.available_quantity }})</option>
+            {% endfor %}
+          </select>
+          <input class="form-control setup-biz-qty" type="number" name="quantity" min="1" max="20" value="{{ selected_qty }}" aria-label="Số lượng" required>
+          <button type="button" class="btn btn-outline-danger btn-sm" data-biz-remove-row aria-label="Xóa dòng"><i class="bi bi-trash3" aria-hidden="true"></i></button>
+        </div>
+        {% endfor %}
+      </div>
+      <template data-biz-row-template>
+        <div class="setup-biz-row" data-biz-row>
+          <select class="form-select" name="product_id" aria-label="Chọn sản phẩm" required>
+            <option value="">-- Chọn sản phẩm đang kinh doanh --</option>
+            {% for p in products %}
+            <option value="{{ p.id }}">[{{ p.category.name if p.category else 'Khác' }}] {{ p.name }} · {{ p.sku }} · {{ p.selling_price|vnd }} (Khả dụng: {{ p.available_quantity }})</option>
+            {% endfor %}
+          </select>
+          <input class="form-control setup-biz-qty" type="number" name="quantity" min="1" max="20" value="1" aria-label="Số lượng" required>
+          <button type="button" class="btn btn-outline-danger btn-sm" data-biz-remove-row aria-label="Xóa dòng"><i class="bi bi-trash3" aria-hidden="true"></i></button>
+        </div>
+      </template>
+    </div>
+
+    <div class="col-12 d-flex gap-2 pt-2">
+      <button class="btn btn-primary" type="submit"><i class="bi bi-check2" aria-hidden="true"></i>{{ 'Lưu thay đổi' if setup else 'Tạo bộ mẫu' }}</button>
+      <a class="btn btn-light" href="{{ url_for('setup.business_list') }}">Hủy</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

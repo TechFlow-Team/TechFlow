@@ -1,6 +1,6 @@
 /* TechFlow — trang chi tiết sản phẩm: gallery, chọn sao, danh sách đánh giá (Mục 1 + 5)
    Nạp qua {% block extra_css %} trong shop/product.html vì base cửa hàng không nạp detail-polish.css. */
-:root { --tf-blue: #1b3a8f; --tf-star: #f5a623; }
+:root { --tf-blue: #2558ef; --tf-star: #f5a623; }
 
 /* ---- Gallery ảnh ---- */
 .product-gallery { display: flex; flex-direction: column; gap: 12px; }

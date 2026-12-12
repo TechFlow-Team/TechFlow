@@ -1,0 +1,69 @@
+{% extends 'layouts/staff.html' %}
+{% block title %}Bộ cấu hình mẫu · TechFlow{% endblock %}
+{% block breadcrumb %}Bộ cấu hình mẫu{% endblock %}
+{% block workspace_content %}
+<section class="ws-panel">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <h1 class="h4 mb-1">Bộ cấu hình gợi ý mẫu</h1>
+      <p class="text-muted mb-0">Quản lý các combo thiết bị mẫu hiển thị ở đầu trang Dựng cấu hình (<code>/setup</code>) cho khách hàng.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-light btn-sm" href="{{ url_for('setup.builder') }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>Xem trang /setup</a>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('setup.business_edit') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i>Tạo bộ mẫu</a>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th scope="col">Tên bộ cấu hình</th>
+          <th scope="col">Thiết bị</th>
+          <th scope="col" class="text-end text-nowrap">Tổng giá thực tế</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col">Người tạo</th>
+          <th scope="col" class="text-end">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        {% set s = row.setup %}
+        {% set summary = row.summary %}
+        <tr>
+          <td>
+            <strong>{{ s.title }}</strong>
+            {% if s.description %}<div class="small text-muted">{{ s.description }}</div>{% endif %}
+          </td>
+          <td>
+            {{ summary.sku_count }} mã ({{ summary.unit_count }} món)
+            {% if summary.issue_count %}<div class="small text-warning">{{ summary.issue_count }} món thiếu tồn</div>{% endif %}
+          </td>
+          <td class="text-end text-nowrap fw-semibold">{{ summary.grand_total_display }}</td>
+          <td>
+            <span class="badge {{ 'bg-success-subtle text-success' if s.is_public else 'bg-secondary-subtle text-secondary' }}">{{ 'Đang hiển thị' if s.is_public else 'Bản nháp' }}</span>
+          </td>
+          <td>{{ s.user.full_name if s.user else '—' }}</td>
+          <td class="text-end">
+            <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+              {% if s.share_code %}<a class="btn btn-light btn-sm" href="{{ url_for('setup.view_shared', share_code=s.share_code) }}">Xem</a>{% endif %}
+              <a class="btn btn-outline-primary btn-sm" href="{{ url_for('setup.business_edit', setup_id=s.id) }}">Sửa</a>
+              <form method="post" action="{{ url_for('setup.business_toggle', setup_id=s.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-light btn-sm" type="submit">{{ 'Ẩn' if s.is_public else 'Hiển thị' }}</button>
+              </form>
+              <form method="post" action="{{ url_for('setup.business_delete', setup_id=s.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-outline-danger btn-sm" type="submit">Xóa</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">Chưa có bộ cấu hình gợi ý mẫu nào. Bấm “Tạo bộ mẫu” để bắt đầu.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
