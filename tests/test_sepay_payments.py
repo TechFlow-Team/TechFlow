@@ -2,6 +2,8 @@ from datetime import datetime
 from decimal import Decimal
 import secrets
 
+from test_auth import account, auth_client, login
+
 from sqlalchemy import select
 
 from app.extensions import db
@@ -207,3 +209,55 @@ def test_sepay_order_webhook_lifecycle_mysql(mysql_app):
     db.session.remove()
     order = db.session.get(SalesOrder, order_id)
     assert order.payment_status == "refunded"
+
+
+def test_sales_index_displays_fulfillment_and_payment_statuses(mysql_app, auth_client, account, monkeypatch):
+    from app.services.payment_service import process_sepay_webhook
+
+    monkeypatch.setitem(mysql_app.config, "SEPAY_ENABLED", True)
+    monkeypatch.setitem(mysql_app.config, "SEPAY_BANK_CODE", "MB")
+    monkeypatch.setitem(mysql_app.config, "SEPAY_ACCOUNT_NUMBER", "0123456789")
+    monkeypatch.setitem(mysql_app.config, "SEPAY_ACCOUNT_NAME", "TECHFLOW")
+    monkeypatch.setitem(mysql_app.config, "SEPAY_API_KEY", "test-secret-key")
+
+    _, client_id, product_id = _seed_client_and_product(mysql_app)
+    order_id = place_client_order(client_id, {str(product_id): 1}, payment_method="sepay")
+    db.session.remove()
+    order = db.session.get(SalesOrder, order_id)
+    order_code = order.order_code
+    payment_code = order.payment_code
+
+    assert login(auth_client, account).status_code == 302
+
+    res_pending = auth_client.get("/business/sales")
+    assert res_pending.status_code == 200
+    body_pending = res_pending.get_data(as_text=True)
+    assert "Chờ xác nhận" in body_pending
+    assert "Chờ chuyển khoản" not in body_pending
+
+    res_filter_waiting = auth_client.get("/business/sales?status=waiting")
+    assert res_filter_waiting.status_code == 200
+    assert order_code in res_filter_waiting.get_data(as_text=True)
+
+    res_filter_shipping = auth_client.get("/business/sales?status=shipping")
+    assert res_filter_shipping.status_code == 200
+    assert order_code not in res_filter_shipping.get_data(as_text=True)
+
+    process_sepay_webhook(
+        {
+            "id": secrets.randbelow(10**9) + 1,
+            "gateway": "MBBank",
+            "accountNumber": "0123456789",
+            "content": f"Thanh toan {payment_code}",
+            "transferType": "in",
+            "transferAmount": 1500000,
+        },
+        mysql_app.config,
+    )
+    db.session.remove()
+    res_paid = auth_client.get("/business/sales?status=confirmed")
+    assert res_paid.status_code == 200
+    body_paid = res_paid.get_data(as_text=True)
+    assert "Đã xác nhận" in body_paid
+    assert "Đã thanh toán" not in body_paid
+    assert order_code in body_paid
