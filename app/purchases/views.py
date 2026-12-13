@@ -35,8 +35,13 @@ def build_transaction_blueprint(kind):
         return query
 
     def context(**values):
+        labels = ({'draft': 'Bản nháp', 'completed': 'Hoàn thành', 'cancelled': 'Đã hủy'}
+                  if kind == 'purchases'
+                  else {'waiting': 'Chờ xác nhận', 'confirmed': 'Đã xác nhận',
+                        'shipping': 'Đang giao', 'completed': 'Hoàn tất',
+                        'cancelled': 'Đã hủy', 'rejected': 'Bị từ chối'})
         return dict(kind=kind, label=title, active_page=kind, workspace_home=url_for('dashboard.staff'),
-                    code_field=code_field, status_labels={'draft':'Bản nháp','completed':'Hoàn thành','cancelled':'Đã hủy'}, **values)
+                    code_field=code_field, status_labels=labels, **values)
 
     def document_or_404(identifier):
         record = db.session.scalar(scope().where(model.id == identifier).options(selectinload(model.items)))
@@ -60,7 +65,10 @@ def build_transaction_blueprint(kind):
         query = scope()
         q = request.args.get('q', '').strip()
         status = request.args.get('status', '')
-        if len(q) > 120 or status not in {'','draft','completed','cancelled'}:
+        valid_statuses = ({'', 'draft', 'completed', 'cancelled'}
+                          if kind == 'purchases'
+                          else {'', 'waiting', 'confirmed', 'shipping', 'completed', 'cancelled', 'rejected', 'draft'})
+        if len(q) > 120 or status not in valid_statuses:
             abort(400)
         if q:
             fields = [getattr(model, code_field)]
@@ -68,7 +76,10 @@ def build_transaction_blueprint(kind):
                 fields.append(model.customer_name)
             query = query.where(or_(*(field.contains(q, autoescape=True) for field in fields)))
         if status:
-            query = query.where(model.status == status)
+            if kind == 'sales' and status != 'draft':
+                query = query.where(model.fulfillment_status == status)
+            else:
+                query = query.where(model.status == status)
         if request.args.get('business_id'):
             try:
                 identifier = int(request.args['business_id'])
